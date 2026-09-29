@@ -136,7 +136,15 @@ export default async function LostFoundItemPage({
                         <ClaimForm itemToken={token} />
                     ) : (
                         <p className="rounded-lg border border-[var(--glass-border)] bg-[var(--bg-surface)] p-4 text-xs text-[var(--text-muted)]">
-                            This listing is not open to new claims right now.
+                            This listing is not open to new claims right now. If you have a claim
+                            link, your claim — and the campus credit being held against it — is on{" "}
+                            <Link
+                                href="/lost-found/caution"
+                                className="text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
+                            >
+                                your campus credit page
+                            </Link>
+                            .
                         </p>
                     )}
                 </div>

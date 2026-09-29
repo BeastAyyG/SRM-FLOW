@@ -658,6 +658,68 @@ h6 {
 }
 
 /* ========================================
+   Materials — fallbacks for people who ask the OS for them
+   ======================================== */
+
+/*
+ * `.glass-card` is the app's translucent chrome: toolbar, sheet, console. It is
+ * defined once here so every surface that uses the material gets the same
+ * answer when a reader turns transparency off or asks for more contrast, rather
+ * than each page deciding for itself. The two queries are separate because they
+ * are separate requests: one is about blur, the other about legibility.
+ */
+@media (prefers-reduced-transparency: reduce) {
+
+  .glass-card,
+  .glass-card-static,
+  .glass-card-interactive {
+    background: var(--bg-deep);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-color: var(--glass-border-hover);
+  }
+}
+
+@media (prefers-contrast: more) {
+
+  .glass-card,
+  .glass-card-static,
+  .glass-card-interactive {
+    background: var(--bg-pure);
+    border-color: var(--text-subtle);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* A 1px hairline at 40% alpha is the thing that fails first under contrast
+     requests; the badges and chips are the things that carry meaning. */
+  .badge,
+  .input,
+  .btn-secondary {
+    border-width: 2px;
+    border-color: var(--text-muted);
+  }
+
+  *:focus-visible {
+    outline-width: 3px;
+  }
+}
+
+/*
+ * Pointer-down feedback. Every control in the officer and tracking surfaces
+ * carries `transition-[transform, …] active:scale-[0.98]` inline, which is the
+ * right amount of CSS to leave in the markup; this is the one place the reduced
+ * motion case is handled for all of them at once, so a press stays a press and
+ * simply stops being a bounce.
+ */
+@media (prefers-reduced-motion: reduce) {
+  [class*="active:scale-"]:active {
+    transform: none;
+    opacity: 0.75;
+  }
+}
+
+/* ========================================
    Utility Classes
    ======================================== */
 

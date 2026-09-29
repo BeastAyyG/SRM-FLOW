@@ -41,3 +41,13 @@ yarn-error.log*
 next-env.d.ts
 
 .vercel
+
+# Local demo artefacts — never commit these.
+# 3.3 MB of PNGs produced by scripts/demo-e2e.cjs against a local dev server.
+/screenshots/
+# Throwaway puppeteer debug helper (undocumented dependency, no assertions).
+scripts/dbg-reset.cjs
+# Requires puppeteer, which is deliberately NOT a dependency of this repo, so it
+# cannot run from a clean checkout. scripts/demo-smoke.mjs is the portable one:
+# it drives the same journey with plain fetch and no credentials.
+scripts/demo-e2e.cjs

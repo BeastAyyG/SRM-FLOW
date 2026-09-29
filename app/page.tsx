@@ -1,17 +1,20 @@
 import ClientHome from "./client-home";
 import { createClient } from "@/lib/supabase-server";
+import { DEMO_MODE } from "@/lib/demo/flags";
+import { demoReports } from "@/lib/demo/store";
 import type { Report } from "@/lib/types";
 
 export const revalidate = 0; // Disable cache for real-time feel
 export const dynamic = "force-dynamic";
 
-// MOCK MODE: Set to true during Supabase outage to bypass DB calls
-const MOCK_MODE = false; // Supabase integration enabled
-
+// Demo mode: render the seeded in-memory store so the app is showable
+// with no credentials at all.
 export default async function Home() {
-  // Skip DB during outage/maintenance if flag is on
-  if (MOCK_MODE) {
-    return <ClientHome reports={[]} />;
+  if (DEMO_MODE) {
+    const newest = [...demoReports()].sort(
+      (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)
+    );
+    return <ClientHome reports={newest} />;
   }
 
   // Fetch Real Data from Supabase

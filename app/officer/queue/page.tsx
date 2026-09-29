@@ -183,6 +183,12 @@ export default async function OfficerQueuePage() {
                     </Link>
                 )}
                 <Link
+                    href="/officer/disputes"
+                    className="text-[var(--text-muted)] underline-offset-4 transition-[color] duration-200 hover:text-[var(--text-primary)] hover:underline"
+                >
+                    Disputes waiting a decision, and the credit held against them
+                </Link>
+                <Link
                     href="/"
                     className="text-[var(--text-subtle)] underline-offset-4 hover:text-[var(--text-muted)] hover:underline"
                 >

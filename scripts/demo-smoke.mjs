@@ -3,7 +3,7 @@
  *
  * Verifies, end to end over HTTP:
  *   - the officer gate is bypassed in demo mode
- *   - the Command Deck lists the seeded queue
+ *   - the officer queue lists the seeded complaints worst-first
  *   - a case page renders real data (not the old hardcoded pothole)
  *   - the resolution rule holds: closing without a photo is refused
  *   - closing WITH a photo succeeds and flips the case to Resolved
@@ -51,14 +51,14 @@ async function main() {
 
     const queue = await get("/officer/queue");
     check("GET /officer/queue renders without a session", queue.status === 200, `HTTP ${queue.status}`);
-    check("Command Deck title present", queue.body.includes("Command Deck"));
+    check("queue heading present", queue.body.includes("Complaint queue"));
     check("queue lists the Gas Leak case", queue.body.includes("Gas Leak"));
     check("queue offers a Claim button", queue.body.includes("Claim"));
     check("demo controls are mounted", queue.body.includes("Demo controls"));
 
     const legacy = await get("/officer");
     check(
-        "GET /officer redirects to the Command Deck",
+        "GET /officer redirects to the queue",
         legacy.status === 307 || legacy.status === 308,
         `HTTP ${legacy.status} -> ${legacy.location ?? "-"}`
     );
@@ -71,8 +71,9 @@ async function main() {
     check("no hardcoded pothole left", !detail.body.includes("Sector 4"));
     check("work console is present", detail.body.includes("Work console"));
     check(
-        "closing is photo-gated in the UI",
-        detail.body.includes("Add proof photo (required)")
+        "closing is stated as photo-gated",
+        detail.body.includes("photograph of the finished work is posted"),
+        "the interactive picker is asserted in tests/features/case-closing.test.ts"
     );
 
     console.log("\nCitizen tracking");
@@ -85,7 +86,7 @@ async function main() {
     console.log("\nRow-level privacy on the public page");
     check("does NOT leak the complaint description", !track.body.includes("LPG smell"));
     check("does NOT leak coordinates", !track.body.includes("12.69"));
-    check("states the privacy contract", track.body.includes("never shown here"));
+    check("states the privacy contract", track.body.includes("that is all a code grants"));
 
     console.log(`\n${failures === 0 ? "ALL CHECKS PASSED" : `${failures} CHECK(S) FAILED`}\n`);
     process.exit(failures === 0 ? 0 : 1);

@@ -8,13 +8,10 @@ import {
 } from "@/lib/routing";
 import { CASES } from "./table-cases";
 import {
-    ADMIN_PRIYA,
     BROKEN_RULE_IDS,
-    OFFICER_KARTHIK,
     OFFICER_MEERA,
     OFFICER_RENU,
     RULES,
-    VENUE_AB1,
     VENUE_BOYS_HOSTELS,
     VENUE_CANTEEN,
     VENUE_GIRLS_HOSTELS,

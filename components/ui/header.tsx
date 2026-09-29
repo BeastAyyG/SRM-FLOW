@@ -45,7 +45,7 @@ export function Header() {
                         </div>
                         <div className="hidden sm:block">
                             <span className="font-semibold text-lg text-[var(--text-primary)]">Dhaal</span>
-                            <span className="block text-[10px] text-[var(--text-subtle)] -mt-0.5 font-mono">CIVIC SHIELD</span>
+                            <span className="block text-[10px] text-[var(--text-subtle)] -mt-0.5 font-mono">SRM AP CAMPUS</span>
                         </div>
                     </Link>
 

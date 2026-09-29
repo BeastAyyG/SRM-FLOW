@@ -31,6 +31,7 @@ describe('campus identity', () => {
         ['app/analytics/page.tsx'],
         ['app/client-home.tsx'],
         ['app/layout.tsx'],
+        ['components/ui/header.tsx'],
         ['components/ui/whatsapp-button.tsx'],
         ['lib/i18n/en.json'],
         ['lib/i18n/hi.json'],

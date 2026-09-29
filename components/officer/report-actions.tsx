@@ -16,6 +16,7 @@ interface ReportActionsProps {
 export function ReportActions({ reportId, currentStatus, currentPriority = 'NORMAL' }: ReportActionsProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
     const menuRef = useRef<HTMLDivElement>(null);
     const { t } = useI18n();
 
@@ -31,16 +32,18 @@ export function ReportActions({ reportId, currentStatus, currentPriority = 'NORM
 
     const handleStatusChange = async (status: ReportStatus) => {
         setLoading(true);
-        await updateReportStatusAction(reportId, status);
+        const res = await updateReportStatusAction(reportId, status);
         setLoading(false);
         setIsOpen(false);
+        if (!res.ok) setError(res.error);
     };
 
     const handlePriorityChange = async (priority: ReportPriority) => {
         setLoading(true);
-        await updateReportPriorityAction(reportId, priority);
+        const res = await updateReportPriorityAction(reportId, priority);
         setLoading(false);
         setIsOpen(false);
+        if (!res.ok) setError(res.error);
     };
 
     return (
@@ -110,6 +113,15 @@ export function ReportActions({ reportId, currentStatus, currentPriority = 'NORM
                         <Shield className="w-4 h-4 text-[var(--warning)]" />
                         <span className={cn(currentPriority === "HIGH" && "font-bold text-[var(--warning)]")}>{t.officer.priority.high}</span>
                     </button>
+
+                    {error && (
+                        <p
+                            role="alert"
+                            className="px-3 py-2 text-xs font-medium text-[var(--error)] border-t border-[var(--glass-border)] mt-1"
+                        >
+                            {error}
+                        </p>
+                    )}
                 </div>
             )}
         </div>

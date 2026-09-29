@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 
 const MIGRATIONS_DIR = join(process.cwd(), 'supabase', 'migrations');
-const OWNED_RANGE = ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009'];
+const OWNED_RANGE = ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010'];
 
 const files = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql'));
 // Only this branch's files: 20240131_officer_schema.sql is superseded legacy, has no
@@ -135,5 +135,19 @@ describe('fixes migrations 0001-0009', () => {
         const sql = read('0009_storage_policies.sql');
         expect(sql).toMatch(/drop policy if exists "Anyone can update report images" on storage\.objects/i);
         expect(sql).toMatch(/create policy "Anyone can upload report images"[\s\S]*?to anon, authenticated/i);
+    });
+
+    it('0010: the public timeline view filters notes itself, because a definer view reads past RLS', () => {
+        const sql = read('0010_public_updates_view.sql');
+        expect(sql).toMatch(/create or replace view public\.report_updates_public/i);
+        // The 0008 policy does not protect this path: the view runs as its owner.
+        expect(sql).toMatch(/where u\.type <> 'note'/i);
+        expect(sql).toMatch(/left join users p on p\.id = u\.officer_id/i);
+    });
+
+    it('no owned migration recreates a policy it named "Public can update upvotes"', () => {
+        for (const f of ownedFiles) {
+            expect(policyNames(read(f), 'create')).not.toContain('Public can update upvotes');
+        }
     });
 });

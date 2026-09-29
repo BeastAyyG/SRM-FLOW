@@ -24,7 +24,7 @@ function OfficialUpdatesTimeline({ reportId }: { reportId: string }) {
     useEffect(() => {
         const fetchUpdates = async () => {
             const res = await getPublicReportUpdates(reportId);
-            if (res.success && res.data) {
+            if (res.ok) {
                 setUpdates(res.data);
             }
             setLoading(false);

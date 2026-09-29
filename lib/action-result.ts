@@ -3,6 +3,8 @@ export type ActionErrorCode =
     | 'forbidden'
     | 'not_found'
     | 'validation'
+    /** Row Level Security rejected the write. Surfaces as zero affected rows, not an error. */
+    | 'rls_blocked'
     | 'db';
 
 export type ActionResult<T> =

@@ -236,6 +236,31 @@ export function tokenRefreshBody(input: { refreshToken: string; clientId: string
     };
 }
 
+/**
+ * Where the callback is allowed to send the student back to.
+ *
+ * A request-supplied return path is an open redirect waiting to happen — Google
+ * hands the browser straight back to us — so the value is not a URL at all here:
+ * it must be a bare in-app path inside the timetable area, no scheme, no
+ * protocol-relative `//host`, no query, no fragment. Anything else becomes `null`
+ * and the caller uses the default. Kept pure so the rule is a unit test.
+ */
+export const DEFAULT_RETURN_PATH = '/timetable';
+
+const RETURN_PATH_RE = /^\/timetable(?:\/[A-Za-z0-9._~-]*)*$/;
+
+export function safeReturnPath(raw: unknown): string | null {
+    if (typeof raw !== 'string') return null;
+    const candidate = raw.trim();
+    if (!candidate || candidate.length > 200) return null;
+    // Reject anything a browser could read as a new origin or a navigation trick.
+    if (candidate.startsWith('//') || candidate.startsWith('/\\') || candidate.startsWith('\\')) return null;
+    if (/[^\x20-\x7e]/.test(candidate)) return null;
+    if (/[?#]/.test(candidate)) return null;
+    if (!RETURN_PATH_RE.test(candidate)) return null;
+    return candidate;
+}
+
 export function isTokenFresh(expiresAtMs: number | null, nowMs: number): boolean {
     if (!expiresAtMs) return false;
     return nowMs < expiresAtMs;

@@ -2,13 +2,16 @@
 import { describe, it, expect, vi } from 'vitest';
 import { translateAction } from '../app/actions/translate';
 
-// Mock the GoogleGenerativeAI
-const mockGenerateContent = vi.fn();
-// Create a fake chain of properties/methods to match usage:
-//   model.generateContent() -> result.response.text()
-const mockGetGenerativeModel = vi.fn(() => ({
-    generateContent: mockGenerateContent
-}));
+// vi.mock is hoisted above these declarations, so the fakes must be created inside
+// vi.hoisted or the factory reads them before initialisation (the TDZ error this file
+// used to fail with, collecting zero tests).
+const { mockGenerateContent, mockGetGenerativeModel } = vi.hoisted(() => {
+    const generateContent = vi.fn();
+    return {
+        mockGenerateContent: generateContent,
+        mockGetGenerativeModel: vi.fn(() => ({ generateContent })),
+    };
+});
 
 vi.mock('@google/generative-ai', () => ({
     GoogleGenerativeAI: vi.fn(() => ({

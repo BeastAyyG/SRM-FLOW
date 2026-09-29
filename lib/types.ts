@@ -20,6 +20,12 @@ export type Report = {
     id: string;
     user_id: string;
     category: string;
+    /**
+     * Where on campus the complaint is, chosen from `CAMPUS_LOCATIONS`.
+     * `null` means the reporter did not say, and routing then falls to the
+     * category's fallback rule — which is a real answer, not a missing one.
+     */
+    venue?: string | null;
     severity: number;
     description: string;
     lat: number;

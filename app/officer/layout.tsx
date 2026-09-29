@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import Link from "next/link";
-import { ShieldAlert, Map, ListTodo, Inbox, LogOut } from "lucide-react";
+import { ShieldAlert, Map, ListTodo, Inbox, LogOut, Route } from "lucide-react";
 
 export default function OfficerLayout({ children }: { children: ReactNode }) {
     return (
@@ -35,6 +35,14 @@ export default function OfficerLayout({ children }: { children: ReactNode }) {
                             <Inbox className="h-4 w-4" />
                             Queue
                         </Link>
+                        {/* The routing map is an admin surface reachable from the officer
+                            nav. `app/officer/routing/page.tsx` decides what to render for a
+                            non-admin, so the link is not the permission check and does not
+                            pretend to be one. */}
+                        <Link href="/officer/routing" className="flex items-center gap-2 hover:text-red-400 transition-colors">
+                            <Route className="h-4 w-4" />
+                            Routing map
+                        </Link>
                     </nav>
 
                     <div className="flex items-center gap-4">
@@ -57,6 +65,10 @@ export default function OfficerLayout({ children }: { children: ReactNode }) {
                 <Link href="/officer/queue" className="flex flex-col items-center gap-1 text-slate-400 hover:text-white">
                     <Inbox className="h-5 w-5" />
                     <span className="text-[10px] uppercase">Queue</span>
+                </Link>
+                <Link href="/officer/routing" className="flex flex-col items-center gap-1 text-slate-400 hover:text-white">
+                    <Route className="h-5 w-5" />
+                    <span className="text-[10px] uppercase">Map</span>
                 </Link>
                 <Link href="/profile" className="flex flex-col items-center gap-1 text-slate-400 hover:text-white">
                     <LogOut className="h-5 w-5" />

@@ -6,6 +6,7 @@ import { ArrowUpDown, Hand, ListChecks, Search } from "lucide-react";
 import { GlassCard } from "@/components/ui/glass-card";
 import { claimCaseAction } from "@/app/actions/demo";
 import { CAMPUS_CATEGORIES } from "@/lib/campus";
+import { type QueueScope } from "@/lib/routing/order";
 import { formatAge, severityClasses, severityLabel, statusClasses, statusLabel } from "@/lib/display";
 import type { Report, ReportStatus } from "@/lib/types";
 
@@ -50,6 +51,30 @@ const STATUS_TABS: ReadonlyArray<{ value: StatusTab; label: string }> = [
 ];
 
 /**
+ * The scope control, as one link per scope.
+ *
+ * Links, not buttons with state, because a scope changes which rows the SERVER
+ * reads: `mine` is `get_my_routed_queue()`, which resolves `auth.uid()` inside
+ * Postgres and takes no officer id from anybody. A client-side filter over the
+ * whole list would be a `mine` tab that shows the wrong thing the moment the list
+ * it filtered was truncated, and — far worse — it would imply that whose queue
+ * this is is something the browser gets to say.
+ *
+ * `unrouted` is offered even though it is the uncomfortable one. A scope control
+ * without it is a control that only ever shows work that found an owner, which is
+ * exactly how an unmapped category dies quietly.
+ */
+const SCOPE_TABS: ReadonlyArray<{
+    value: QueueScope;
+    label: string;
+    hint: string;
+}> = [
+    { value: "mine", label: "Mine", hint: "Routed to you by the map" },
+    { value: "unrouted", label: "Unrouted", hint: "Nobody responsible yet" },
+    { value: "all", label: "All", hint: "Everything outstanding on campus" },
+];
+
+/**
  * Severity first, then oldest. Two reports of the same severity are meted out in
  * the order they were reported, not the order they were noticed.
  */
@@ -67,11 +92,17 @@ export function QueueTable({
     mode,
     degraded = false,
     reason,
+    scope = "all",
+    scopeCounts = null,
 }: {
     reports: Report[];
     mode: "demo" | "live";
     degraded?: boolean;
     reason?: string;
+    /** Which slice the page read. Only ever `all` in demo mode. */
+    scope?: QueueScope;
+    /** Counts per scope, or `null` per scope when that read failed. Absent in demo. */
+    scopeCounts?: Record<QueueScope, number | null> | null;
 }) {
     const [search, setSearch] = useState("");
     const [status, setStatus] = useState<StatusTab>("ALL");
@@ -130,6 +161,43 @@ export function QueueTable({
 
     return (
         <div className="space-y-4">
+            {/* --------------------------------------------------------- scope */}
+            {scopeCounts ? (
+                <div
+                    role="group"
+                    aria-label="Choose whose complaints to show"
+                    className="flex flex-wrap items-center gap-2"
+                >
+                    {SCOPE_TABS.map((tab) => {
+                        const active = tab.value === scope;
+                        const count = scopeCounts[tab.value];
+                        return (
+                            <Link
+                                key={tab.value}
+                                href={tab.value === "all" ? "/officer/queue" : `/officer/queue?scope=${tab.value}`}
+                                aria-current={active ? "page" : undefined}
+                                title={tab.hint}
+                                className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-[transform,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)] active:scale-[0.98] motion-reduce:active:scale-100 ${
+                                    active
+                                        ? "border-[var(--brand)] bg-[var(--error-bg)] text-[var(--brand-lighter)]"
+                                        : "border-[var(--glass-border)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-[var(--glass-border-hover)] hover:text-[var(--text-secondary)]"
+                                } ${tab.value === "unrouted" && (count ?? 0) > 0 && !active ? "border-[var(--warning)] text-[var(--warning)]" : ""}`}
+                            >
+                                {tab.label}
+                                <span className="ml-1.5 tabular-nums">
+                                    {count === null ? "—" : count}
+                                </span>
+                                {count === null ? (
+                                    <span className="sr-only">
+                                        {`. Not available: this read failed, so the number is unknown rather than zero.`}
+                                    </span>
+                                ) : null}
+                            </Link>
+                        );
+                    })}
+                </div>
+            ) : null}
+
             {/* ------------------------------------------------------ controls */}
             <GlassCard hover={false} className="space-y-3">
                 <div className="flex flex-col gap-3 sm:flex-row">
@@ -217,7 +285,7 @@ export function QueueTable({
                             <tr className="text-left text-xs text-[var(--text-subtle)]">
                                 <th className="p-3 font-medium" scope="col">Severity</th>
                                 <th className="p-3 font-medium" scope="col">Category</th>
-                                <th className="p-3 font-medium" scope="col">Location</th>
+                                <th className="p-3 font-medium" scope="col">Venue</th>
                                 <th className="p-3 font-medium" scope="col">Status</th>
                                 <th className="p-3 font-medium" scope="col">Waiting</th>
                                 <th className="p-3 font-medium" scope="col">
@@ -235,6 +303,7 @@ export function QueueTable({
                                             reason={reason}
                                             total={reports.length}
                                             filtered={reports.length > 0}
+                                            scope={scope}
                                         />
                                     </td>
                                 </tr>
@@ -265,7 +334,16 @@ export function QueueTable({
                                             </span>
                                         </td>
                                         <td className="p-3 text-xs text-[var(--text-muted)]">
-                                            {report.location || "—"}
+                                            {/* `venue` is what the reporter chose and what the map
+                                                routes on; `location` is the older UI-only field.
+                                                The em dash is not a blank: a case with no venue
+                                                routes by category alone, which is a fact worth
+                                                showing rather than hiding. */}
+                                            {report.venue || report.location || (
+                                                <span className="text-[var(--text-subtle)]">
+                                                    no venue
+                                                </span>
+                                            )}
                                         </td>
                                         <td className="p-3">
                                             <span
@@ -334,11 +412,13 @@ function QueueEmpty({
     reason,
     total,
     filtered,
+    scope,
 }: {
     degraded: boolean;
     reason?: string;
     total: number;
     filtered: boolean;
+    scope: QueueScope;
 }) {
     if (degraded) {
         return (
@@ -367,11 +447,34 @@ function QueueEmpty({
 
     return (
         <div className="space-y-1">
-            <p className="text-sm text-[var(--text-primary)]">Nothing waiting</p>
-            <p className="mx-auto max-w-md text-xs leading-relaxed text-[var(--text-muted)]">
-                No complaint is open. New ones appear here as they are filed, worst first — an empty
-                queue is a fact about this hour, not a sign that the page is switched off.
-            </p>
+            {scope === "mine" ? (
+                <>
+                    <p className="text-sm text-[var(--text-primary)]">Nothing is routed to you</p>
+                    <p className="mx-auto max-w-md text-xs leading-relaxed text-[var(--text-muted)]">
+                        The map gave every open complaint to somebody else, or to nobody. Switch to
+                        All to check the second case — an empty personal queue is not evidence that
+                        the campus is quiet, and it is not evidence that the routing map is complete.
+                    </p>
+                </>
+            ) : scope === "unrouted" ? (
+                <>
+                    <p className="text-sm text-[var(--text-primary)]">Every open case has an owner</p>
+                    <p className="mx-auto max-w-md text-xs leading-relaxed text-[var(--text-muted)]">
+                        Nothing outstanding is missing an officer. This is the state worth keeping: a
+                        new category arriving in `lib/campus.ts` shows up here the moment the first
+                        complaint is filed under it.
+                    </p>
+                </>
+            ) : (
+                <>
+                    <p className="text-sm text-[var(--text-primary)]">Nothing waiting</p>
+                    <p className="mx-auto max-w-md text-xs leading-relaxed text-[var(--text-muted)]">
+                        No complaint is open. New ones appear here as they are filed, worst first —
+                        an empty queue is a fact about this hour, not a sign that the page is
+                        switched off.
+                    </p>
+                </>
+            )}
         </div>
     );
 }

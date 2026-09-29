@@ -1,11 +1,10 @@
 "use client";
 
 import { MessageCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 export function WhatsAppButton() {
     const handleWhatsAppClick = () => {
-        const text = encodeURIComponent("Namaste! I want to report a civic issue in my area. Here are the details:");
+        const text = encodeURIComponent("I want to report a campus issue at SRM AP. Here are the details:");
         window.open(`https://wa.me/?text=${text}`, "_blank");
     };
 

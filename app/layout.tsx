@@ -12,21 +12,21 @@ import { CURRENT_DOMAIN } from "@/lib/url-config";
 
 export const metadata: Metadata = {
   title: {
-    default: "Dhaal - Civic Shield",
+    default: "Dhaal - SRM AP Campus Reporting",
     template: "%s | Dhaal"
   },
   description: "AI-Powered Campus Reporting for SRM AP Kattankulathur. Report hostel water, mess food, gas leaks and other campus issues instantly with AI and Geo-tagging.",
   applicationName: "Dhaal",
   authors: [{ name: "Dhaal Team" }],
-  keywords: ["civic", "reporting", "ai", "smart city", "emergency", "india"],
+  keywords: ["campus", "reporting", "ai", "SRM AP", "Kattankulathur", "facilities"],
   manifest: "/manifest.json",
   metadataBase: new URL(CURRENT_DOMAIN),
   openGraph: {
     type: "website",
     locale: "en_IN",
     url: CURRENT_DOMAIN,
-    title: "Dhaal - AI Civic Reporting",
-    description: "Report civic issues instantly with AI analysis and location tracking.",
+    title: "Dhaal - AI Campus Reporting for SRM AP",
+    description: "Report a campus issue with a photo, get it routed to the officer who owns it, and follow it to a closed ticket with proof.",
     siteName: "Dhaal",
     images: [
       {
@@ -39,8 +39,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Dhaal - Civic Shield",
-    description: "AI-Powered Civic Reporting & Response System",
+    title: "Dhaal - SRM AP Campus Reporting",
+    description: "Report a campus issue with a photo and follow it to a closed ticket with proof.",
     images: ["/logo.png"],
     creator: "@dhaal_app",
   },

@@ -4,6 +4,7 @@ import {
     TrendingUp, Users, FileText, CheckCircle,
     PieChart, BarChart3, Activity, ArrowUp, ArrowDown
 } from "lucide-react";
+import { CAMPUS_LOCATIONS } from "@/lib/campus";
 
 /**
  * Seeded series, not a query - the page is a demo until analytics has a table behind it.
@@ -40,7 +41,7 @@ export default function AnalyticsPage() {
                     <h1 className="text-2xl md:text-3xl font-semibold text-[var(--text-primary)] mb-1">
                         <span className="gradient-text">Analytics</span> Dashboard
                     </h1>
-                    <p className="text-sm text-[var(--text-muted)]">Track civic reporting trends and patterns</p>
+                    <p className="text-sm text-[var(--text-muted)]">What has been reported across campus, and how fast it is being closed</p>
                 </header>
 
                 {/* Stats */}
@@ -162,7 +163,7 @@ export default function AnalyticsPage() {
                         <h2 id="locations-heading" className="font-medium text-sm text-[var(--text-primary)]">Top Areas</h2>
                     </div>
                     <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-                        {["Koramangala", "Indiranagar", "Whitefield", "HSR Layout", "MG Road"].map((area, i) => (
+                        {CAMPUS_LOCATIONS.slice(0, 5).map((area, i) => (
                             <div key={area} className="text-center p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--glass-border)]">
                                 <div className="text-lg font-semibold gradient-text mb-0.5">#{i + 1}</div>
                                 <div className="text-xs text-[var(--text-muted)]">{area}</div>

@@ -82,7 +82,7 @@ export default function ClientHome({ reports }: ClientHomeProps) {
             Community <span className="gradient-text">Reports</span>
           </h1>
           <p className="text-sm text-[var(--text-muted)]">
-            Empowering citizens to build better cities
+            Every complaint on this campus, routed to whoever can fix it
           </p>
         </header>
 

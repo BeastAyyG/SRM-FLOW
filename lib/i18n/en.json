@@ -56,7 +56,7 @@
     },
     "officer": {
         "title": "Officer Dashboard",
-        "subtitle": "Manage and resolve civic reports",
+        "subtitle": "Work the complaints routed to you, and close them with proof",
         "search": "Search reports...",
         "inProgress": "In Progress",
         "location": "Location",
@@ -74,7 +74,7 @@
     },
     "analytics": {
         "title": "Analytics Dashboard",
-        "subtitle": "Track civic reporting trends and patterns",
+        "subtitle": "What has been reported across campus, and how fast it is being closed",
         "resolutionRate": "Resolution Rate",
         "avgResolutionTime": "Avg Resolution Time",
         "activeCitizens": "Active Citizens",

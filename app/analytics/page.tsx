@@ -5,11 +5,17 @@ import {
     PieChart, BarChart3, Activity, ArrowUp, ArrowDown
 } from "lucide-react";
 
+/**
+ * Seeded series, not a query - the page is a demo until analytics has a table behind it.
+ * The names are campus categories (`lib/campus.ts`), because a chart of a campus's complaints
+ * that reads "Pothole / Street Light / Water Leak" is describing a city this app is not in.
+ * tests/campus-taxonomy.test.ts fails if a name here leaves the taxonomy.
+ */
 const categoryData = [
-    { name: "Pothole", count: 45, color: "#EF4444" },
-    { name: "Garbage", count: 32, color: "#EAB308" },
-    { name: "Street Light", count: 28, color: "#3B82F6" },
-    { name: "Water Leak", count: 20, color: "#22C55E" },
+    { name: "Wi-Fi / Network", count: 45, color: "#EF4444" },
+    { name: "Hostel Water", count: 32, color: "#EAB308" },
+    { name: "Mess Food", count: 28, color: "#3B82F6" },
+    { name: "Plumbing", count: 20, color: "#22C55E" },
     { name: "Other", count: 15, color: "#8B5CF6" },
 ];
 

@@ -222,3 +222,50 @@ describe("the filing path points at the taxonomy", () => {
         expect(analyze).toContain('"isEmergency": boolean (true for severity >= 9)');
     });
 });
+
+describe("the mock surfaces use campus categories", () => {
+    /**
+     * Seeded charts and placeholder notifications are what a judge or a screenshot sees first.
+     * A campus app whose analytics pie reads "Pothole / Street Light / Water Leak" is describing
+     * a city, and it is the fastest way for the taxonomy to look optional.
+     */
+    const source = (rel: string) => readFileSync(resolve(__dirname, "..", rel), "utf8");
+
+    it("every analytics series name is a category the taxonomy has", () => {
+        const page = source("app/analytics/page.tsx");
+        const names = [...page.matchAll(/name:\s*"([^"]+)"/g)].map((m) => m[1]);
+        expect(names.length).toBeGreaterThan(0);
+        for (const name of names) {
+            expect(CAMPUS_CATEGORIES).toContain(name);
+        }
+    });
+
+    it("the seeded notification mentions a campus category, not a city one", () => {
+        const dropdown = source("components/ui/notifications-dropdown.tsx");
+        for (const civic of CIVIC_LEFTOVERS) {
+            expect(dropdown).not.toContain(civic);
+        }
+    });
+
+    it("the i18n category labels name campus categories in both languages", () => {
+        // lib/i18n/index.tsx types the dictionaries as `typeof en` and assigns both, so a key
+        // added to one file and not the other is already a compile error. This checks the
+        // labels themselves, which no type can.
+        const filters = (rel: string) => {
+            const dict = JSON.parse(source(rel)) as { home: { filter: Record<string, string> } };
+            return dict.home.filter;
+        };
+
+        for (const rel of ["lib/i18n/en.json", "lib/i18n/hi.json"]) {
+            const filter = filters(rel);
+            expect(Object.keys(filter)).toEqual(["all", "roadPaving", "cleanliness", "fanLighting", "plumbing"]);
+        }
+
+        // The English labels are the category names themselves and must exist verbatim.
+        const en = filters("lib/i18n/en.json");
+        for (const [key, label] of Object.entries(en)) {
+            if (key === "all") continue;
+            expect(CAMPUS_CATEGORIES).toContain(label);
+        }
+    });
+});

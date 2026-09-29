@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     default: "Dhaal - Civic Shield",
     template: "%s | Dhaal"
   },
-  description: "AI-Powered Civic Reporting. Report potholes, garbage, and emergencies instantly with AI and Geo-tagging.",
+  description: "AI-Powered Campus Reporting for SRM AP Kattankulathur. Report hostel water, mess food, gas leaks and other campus issues instantly with AI and Geo-tagging.",
   applicationName: "Dhaal",
   authors: [{ name: "Dhaal Team" }],
   keywords: ["civic", "reporting", "ai", "smart city", "emergency", "india"],

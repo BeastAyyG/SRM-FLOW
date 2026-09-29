@@ -10,7 +10,7 @@ const mockNotifications: Notification[] = [
         id: "1",
         type: "status_change",
         title: "Report Resolved",
-        message: "Your report about 'Pothole on MG Road' has been resolved.",
+        message: "Your report about 'Hostel Water in Boys Hostel Block C' has been resolved.",
         read: false,
         createdAt: new Date().toISOString(),
     },

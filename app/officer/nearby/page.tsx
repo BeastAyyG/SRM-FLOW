@@ -1,48 +1,82 @@
 'use client';
 
-import { useEffect, useState } from "react";
-import { getNearbyReportsForOfficer, claimReport } from "@/app/actions/officer";
+import { useCallback, useEffect, useState } from "react";
+import {
+    claimReport,
+    getCampusReportsForOfficer,
+    getNearbyReportsForOfficer,
+} from "@/app/actions/officer";
 import { Report } from "@/lib/types";
 import { Loader2, MapPin, Navigation, Locate } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+/** What the current list means: a radius around the officer, or the whole campus. */
+type Scope = "nearby" | "campus";
+
 export default function NearbyReportsPage() {
     const [reports, setReports] = useState<Report[]>([]);
     const [loading, setLoading] = useState(true);
     const [location, setLocation] = useState<{ lat: number, lng: number } | null>(null);
-    const [permissionDenied, setPermissionDenied] = useState(false);
+    const [scope, setScope] = useState<Scope>("campus");
+    const [error, setError] = useState<string | null>(null);
     const router = useRouter();
 
-    const loadReports = async (lat: number, lng: number) => {
-        setLoading(true);
-        const res = await getNearbyReportsForOfficer(lat, lng, 5); // 5km default
+    const apply = (res: Awaited<ReturnType<typeof getNearbyReportsForOfficer>>, nextScope: Scope) => {
+        setScope(nextScope);
         if (res.ok) {
             setReports(res.data);
+            setError(null);
+        } else {
+            // A refused query used to render as "No active reports found in your sector", which
+            // told the officer the campus was quiet when the read had simply failed.
+            setReports([]);
+            setError(res.error);
         }
-        setLoading(false);
     };
 
-    useEffect(() => {
-        // Initial load try
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-                (pos) => {
-                    setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-                    loadReports(pos.coords.latitude, pos.coords.longitude);
-                },
-                (err) => {
-                    console.error("GPS Error", err);
-                    setPermissionDenied(true);
-                    setLoading(false);
-                    // Could load default location or empty state
-                }
-            );
-        } else {
-            setPermissionDenied(true);
-            setLoading(false);
-        }
+    // The mount path never sets state synchronously: `loading` starts true, so the loaders
+    // only ever write state after their await settles. Interactive reloads raise the spinner
+    // themselves, which is where a synchronous state change actually belongs.
+    const loadNearby = useCallback(async (lat: number, lng: number) => {
+        apply(await getNearbyReportsForOfficer(lat, lng, 5), "nearby"); // 5km default
+        setLoading(false);
     }, []);
+
+    const loadCampusWide = useCallback(async () => {
+        apply(await getCampusReportsForOfficer(), "campus");
+        setLoading(false);
+    }, []);
+
+    const requestLocation = useCallback(() => {
+        if (!("geolocation" in navigator)) {
+            // No GPS API at all: the campus-wide list is the only honest answer.
+            void loadCampusWide();
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+                void loadNearby(pos.coords.latitude, pos.coords.longitude);
+            },
+            // Denial used to be a dead end — a full-screen permission panel with one retry
+            // button and no complaints listed, for an officer who is already standing on the
+            // campus. Every open report is listed instead, ordered by severity.
+            (err) => {
+                console.error("GPS Error", err);
+                void loadCampusWide();
+            }
+        );
+    }, [loadCampusWide, loadNearby]);
+
+    useEffect(() => {
+        // Every state write below the mount boundary lands either in a geolocation callback or
+        // after an `await` settles — `loading` is already true at mount, so the effect body
+        // itself writes nothing. The rule cannot see the async boundary through the callback,
+        // hence the narrow exception rather than a reshaped component.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        requestLocation();
+    }, [requestLocation]);
 
     const handleClaim = async (id: string, e: React.MouseEvent) => {
         e.preventDefault();
@@ -53,7 +87,6 @@ export default function NearbyReportsPage() {
             alert("Report claimed successfully");
             router.push(`/officer`);
         } else {
-            // eslint-disable-next-line no-alert
             alert(res.error || "Failed to claim report");
         }
     };
@@ -67,52 +100,85 @@ export default function NearbyReportsPage() {
         );
     }
 
-    if (permissionDenied) {
-        return (
-            <div className="flex flex-col items-center justify-center h-[50vh] text-center px-4">
-                <div className="bg-red-900/20 p-4 rounded-full mb-4">
-                    <MapPin className="h-8 w-8 text-red-500" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-200">Location Access Required</h3>
-                <p className="text-slate-400 mt-2 max-w-sm text-sm">
-                    To find nearby reports, the console needs access to your GPS location. Please enable location services.
-                </p>
-                <button
-                    onClick={() => window.location.reload()}
-                    className="mt-6 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded text-sm font-medium transition-colors"
-                >
-                    Retry Access
-                </button>
-            </div>
-        );
-    }
+    const campusWide = scope === "campus";
+    const reload = () => {
+        setLoading(true);
+        if (campusWide) void loadCampusWide();
+        else if (location) void loadNearby(location.lat, location.lng);
+    };
+    const retryAccess = () => {
+        setLoading(true);
+        requestLocation();
+    };
 
     return (
         <div className="space-y-6">
+            {campusWide && (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-900/20 border border-amber-800/60 rounded-lg px-4 py-3">
+                    <div className="flex items-start gap-3">
+                        <MapPin className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+                        <div>
+                            <p className="text-sm font-bold text-amber-200">
+                                Location unavailable — showing every open complaint on campus
+                            </p>
+                            <p className="text-xs text-amber-200/70 mt-0.5">
+                                Nearest-first ordering needs GPS permission. This list is ordered
+                                by severity instead, so nothing is hidden.
+                            </p>
+                        </div>
+                    </div>
+                    <button
+                        onClick={retryAccess}
+                        className="shrink-0 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded text-xs font-medium transition-colors"
+                    >
+                        Retry Access
+                    </button>
+                </div>
+            )}
+
+            {error && (
+                <div
+                    role="alert"
+                    className="bg-red-900/20 border border-red-800 rounded-lg px-4 py-3 flex items-center justify-between gap-3"
+                >
+                    <p className="text-sm text-red-300">{error}</p>
+                    <button
+                        onClick={reload}
+                        className="shrink-0 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded text-xs font-medium transition-colors"
+                    >
+                        Try again
+                    </button>
+                </div>
+            )}
+
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <h2 className="text-xl font-bold uppercase tracking-wide text-white flex items-center gap-2">
                         <Locate className="h-5 w-5 text-red-500" />
-                        Nearby Reports
+                        {campusWide ? "All Open Reports" : "Nearby Reports"}
                     </h2>
                     <p className="text-xs text-slate-500 font-mono mt-1">
-                        SCAN_RADIUS: 5KM // LAT: {location?.lat.toFixed(4)} LNG: {location?.lng.toFixed(4)}
+                        {campusWide
+                            ? "SCOPE: CAMPUS // ORDER: SEVERITY, THEN AGE"
+                            : `SCAN_RADIUS: 5KM // LAT: ${location?.lat.toFixed(4)} LNG: ${location?.lng.toFixed(4)}`}
                     </p>
                 </div>
 
                 <button
-                    onClick={() => location && loadReports(location.lat, location.lng)}
+                    onClick={reload}
                     className="self-start px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-300 rounded border border-slate-700 flex items-center gap-2"
                 >
                     <Loader2 className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
-                    REFRESH SCAN
+                    {campusWide ? 'REFRESH LIST' : 'REFRESH SCAN'}
                 </button>
             </div>
 
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {reports.length === 0 ? (
                     <div className="col-span-full text-center py-12 text-slate-500">
-                        No active reports found in your sector (5km radius).
+                        {campusWide
+                            ? "No open reports anywhere on campus."
+                            : "No active reports found in your sector (5km radius)."}
                     </div>
                 ) : (
                     reports.map((report) => (
@@ -136,7 +202,7 @@ export default function NearbyReportsPage() {
 
                             <div className="flex items-center gap-2 text-xs text-slate-500 mb-4 font-mono">
                                 <Navigation className="h-3 w-3" />
-                                {report.location || `${report.lat.toFixed(4)}, ${report.lng.toFixed(4)}`}
+                                {`${report.lat.toFixed(4)}, ${report.lng.toFixed(4)}`}
                             </div>
 
                             <div className="grid grid-cols-2 gap-2 mt-auto">

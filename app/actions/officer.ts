@@ -157,8 +157,35 @@ export async function getNearbyReportsForOfficer(
     return ok(within);
 }
 
-export type OfficerAssignment = Report & { assignment_id: string; assigned_at: string };
+/**
+ * Every unresolved complaint, ordered the way the queue is worked: severity first, then the
+ * oldest. This is the fallback for an officer whose GPS is denied — /officer/nearby used to
+ * render a dead-end permission panel with a retry button and nothing else, which for someone
+ * already standing on campus meant the console had no route to any complaint at all.
+ *
+ * No radius is applied: a campus-wide list must not silently become a filter on wherever the
+ * officer happens to be, and lat/lng are the only location reports holds (0001).
+ */
+export async function getCampusReportsForOfficer(): Promise<ActionResult<Report[]>> {
+    const principal = await requireOfficer();
+    if (!principal.ok) return fail(principal.code, principal.error);
 
+    const supabase = await createServerSupabase();
+
+    const { data, error } = await supabase
+        .from('reports')
+        .select('*')
+        .neq('status', 'RESOLVED')
+        .order('severity', { ascending: false })
+        .order('created_at', { ascending: true })
+        .limit(100);
+
+    if (error) return fail('db', error.message);
+
+    return ok((data ?? []) as Report[]);
+}
+
+export type OfficerAssignment = Report & { assignment_id: string; assigned_at: string };
 export async function getMyAssignments(): Promise<ActionResult<OfficerAssignment[]>> {
     const principal = await requireUser();
     if (!principal.ok) return fail(principal.code, principal.error);

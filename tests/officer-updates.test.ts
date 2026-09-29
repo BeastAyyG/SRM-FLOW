@@ -6,7 +6,7 @@ vi.mock('@/lib/supabase/server', async () => {
     return { createServerSupabase: async () => requireMockClient() };
 });
 
-const { postUpdate, claimReport } = await import('@/app/actions/officer');
+const { postUpdate, claimReport, getCampusReportsForOfficer } = await import('@/app/actions/officer');
 
 const REPORT_ID = '11111111-2222-3333-4444-555555555555';
 const OFFICER = { id: 'officer-1' };
@@ -92,8 +92,7 @@ describe('postUpdate — F4, the resolution photo', () => {
 });
 
 describe('claimReport', () => {
-    it('attributes the assignment to the acting officer', async () => {
-        const client = install({ user: OFFICER, role: 'official' });
+    it('attributes the assignment to the acting officer', async () => {        const client = install({ user: OFFICER, role: 'official' });
 
         const result = await claimReport(REPORT_ID);
 
@@ -112,5 +111,36 @@ describe('claimReport', () => {
 
         expect(result.ok).toBe(false);
         expect(client.find('report_assignments', 'insert')).toBeUndefined();
+    });
+});
+
+describe('getCampusReportsForOfficer — F7 fallback', () => {
+    it('lists open reports for an officer whose GPS was denied', async () => {
+        const client = install({ user: OFFICER, role: 'official' });
+
+        const result = await getCampusReportsForOfficer();
+
+        expect(result.ok).toBe(true);
+        expect(client.find('reports', 'select')).toBeDefined();
+        const predicates = client.calls
+            .filter((c) => c.table === 'reports' && ['neq', 'order', 'gte', 'lte'].includes(c.op))
+            .map((c) => c.args);
+        // Resolved tickets are out, and nothing filters by where the officer is standing.
+        expect(predicates).toContainEqual(['status', 'RESOLVED']);
+        expect(predicates).toContainEqual(['severity', { ascending: false }]);
+        expect(predicates).toContainEqual(['created_at', { ascending: true }]);
+        expect(predicates.some((p) => p[0] === 'lat' || p[0] === 'lng')).toBe(false);
+    });
+
+    it('refuses an anonymous caller and a citizen', async () => {
+        install({ user: null });
+        const anonymous = await getCampusReportsForOfficer();
+        expect(anonymous.ok).toBe(false);
+        if (!anonymous.ok) expect(anonymous.code).toBe('unauthenticated');
+
+        install({ user: CITIZEN, role: 'citizen' });
+        const citizen = await getCampusReportsForOfficer();
+        expect(citizen.ok).toBe(false);
+        if (!citizen.ok) expect(citizen.code).toBe('forbidden');
     });
 });

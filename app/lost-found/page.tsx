@@ -79,9 +79,21 @@ export default async function LostFoundPage({
                             Campus lost property. Post what you lost, or what you found.
                         </p>
                     </div>
-                    <Link href="/lost-found/new" className="btn-primary text-sm">
-                        Post a listing
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {/* Wayfinding to the money. A claimant who has just filed a
+                            claim needs to find their holds without guessing the URL,
+                            and a page nobody can reach is a page nobody reads before
+                            the consequence lands. */}
+                        <Link
+                            href="/lost-found/caution"
+                            className="btn-secondary text-sm transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)] active:scale-[0.98]"
+                        >
+                            Your campus credit
+                        </Link>
+                        <Link href="/lost-found/new" className="btn-primary text-sm">
+                            Post a listing
+                        </Link>
+                    </div>
                 </header>
 
                 <div className="flex flex-col gap-3 mb-5">

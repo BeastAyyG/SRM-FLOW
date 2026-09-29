@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldAlert } from "lucide-react";
 import { openClaim } from "@/app/actions/lost-found/claim";
+import { CautionNotice } from "./caution-notice";
 
 /**
  * The claimant's opening move.
@@ -17,13 +17,19 @@ import { openClaim } from "@/app/actions/lost-found/claim";
  * conversation between two people, not a check the app can score — the app has no
  * way to know what is in somebody's lost wallet.
  *
- * THE DEPOSIT WARNING IS HERE, BEFORE THE BUTTON, NOT AFTER IT. A false claim
- * costs a caution deposit: money held against the claim, returned when the finder
- * confirms the handover, forfeited when a claim is found to be invented. That rule
- * is being built and this copy lands ahead of it on purpose — a consequence that
- * is only mentioned after someone has pressed submit is not a warning, it is a
- * billing dispute. The wording stays plain and says what is coming rather than
- * quoting an amount that does not exist yet.
+ * THE COST IS STATED HERE, BEFORE THE BUTTON, IN NUMBERS. A claim now takes a
+ * caution hold out of the claimant's campus credit when it is filed: returned when
+ * both sides confirm the handover, returned if the claimant withdraws before the
+ * handover, and forfeited only when an officer decides the claim was invented. The
+ * previous revision of this file carried the copy without the figure — "the amount
+ * is not set yet" — because the ledger did not exist; now that it does, the number
+ * comes from `caution_hold_preview()` and a consequence that is only mentioned after
+ * somebody has pressed submit would be a billing dispute rather than a warning.
+ *
+ * What the hold does NOT do is make an item purchasable. Paying nothing here is
+ * what 0102's two-sided gate was built for and it is unchanged: the finder still has
+ * to confirm physical handover, and the owner's own confirmation is still the only
+ * thing that releases the credit. See 0122's header.
  */
 export function ClaimForm({ itemToken }: { itemToken: string }) {
     const router = useRouter();
@@ -99,20 +105,9 @@ export function ClaimForm({ itemToken }: { itemToken: string }) {
                 </p>
             ) : null}
 
-            {/* The warning, before the button. */}
-            <div className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--warning)]/40 bg-[var(--warning-bg)] p-3">
-                <ShieldAlert
-                    className="mt-0.5 h-4 w-4 shrink-0 text-[var(--warning)]"
-                    aria-hidden="true"
-                />
-                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                    <strong className="font-semibold">Only claim it if it is yours.</strong> A claim
-                    will come with a deposit held against it. When the finder confirms the handover
-                    the deposit is returned to you; if a claim turns out to have been made up, the
-                    deposit is kept and the item goes back on the list. The amount is not set yet —
-                    it will be shown here before you can submit.
-                </p>
-            </div>
+            {/* The cost, before the button. See CautionNotice for why the figure
+                comes from the database and why the sentence is not a tooltip. */}
+            <CautionNotice itemToken={itemToken} compact />
 
             <button
                 type="submit"

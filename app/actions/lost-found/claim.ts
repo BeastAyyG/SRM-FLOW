@@ -29,6 +29,7 @@
 import { revalidatePath } from "next/cache";
 import { randomBytes } from "crypto";
 import { getClient, PUBLIC_ITEMS_VIEW } from "@/lib/lost-found/db";
+import { claimCapSentence } from "@/lib/lost-found/caution-policy";
 import type { Result } from "@/lib/lost-found/types";
 
 /** Minimum length. Below this a claim is not distinguishable from a guess. */
@@ -62,6 +63,17 @@ export type OpenClaimResult = {
      * holding this path can confirm receipt.
      */
     claimPath: string;
+    /**
+     * What was actually held, read back from the ledger row the same RPC just
+     * wrote. Null means the hold could not be read — which happens when the
+     * caution migrations are not applied on this project, and is reported as
+     * "unknown" rather than as ₹0. A money screen that guesses is worse than one
+     * that admits it cannot see.
+     *
+     * Read back rather than computed here: this file never numbers the deposit,
+     * because the number that gets charged is the database's, not the caller's.
+     */
+    holdAmountInr: number | null;
 };
 
 /**
@@ -143,6 +155,10 @@ export async function openClaim(
     // One call, not check-then-insert. The RPC takes the item lock and enforces
     // "still open", "one live claim" and "not your own item" inside the same
     // statement that writes, which is what removes the TOCTOU race.
+    //
+    // Since 0122 that same statement also creates the caution hold and appends the
+    // ledger debit, from `declared_value` read under the item lock — see
+    // getHoldPreview() in caution.ts for why no amount is passed here.
     const { data: claimId, error: claimError } = await supabase.rpc("lf_open_claim", {
         p_item_token: input.itemToken,
         p_claim_token: claimToken,
@@ -151,6 +167,14 @@ export async function openClaim(
 
     if (claimError) {
         console.error("[lost-found] open claim failed:", claimError.message);
+        // The concurrency cap is the one refusal 0122 raises rather than returns as
+        // null, and it is the one the caller can act on. Collapsing refusals into an
+        // indistinguishable null exists to stop somebody probing the state of
+        // ANOTHER person's listing; how many claims you yourself have open is a fact
+        // about your own account, and hiding it would just produce a wrong sentence.
+        if (claimError.message.includes("too_many_live_claims")) {
+            return { ok: false, error: claimCapSentence() };
+        }
         return { ok: false, error: "Could not submit the claim. Please try again." };
     }
 
@@ -163,6 +187,17 @@ export async function openClaim(
 
     revalidatePath(`/lost-found/${input.itemToken}`);
 
+    // Read back what the same RPC just held, so the claimant is told the real
+    // number rather than the number the form predicted. Never computed here.
+    const { data: holdRow } = await supabase.rpc("caution_hold_for_claim", {
+        p_claim_token: claimToken,
+    });
+    const held = Array.isArray(holdRow) ? holdRow[0] : holdRow;
+    const holdAmountInr =
+        typeof held?.amount_inr === "number" && Number.isFinite(held.amount_inr)
+            ? held.amount_inr
+            : null;
+
     // Returned exactly once. Not logged, not emailed: an email is a copy in
     // somebody else's system, and this is a bearer credential.
     return {
@@ -170,6 +205,7 @@ export async function openClaim(
         data: {
             claimId: claimId as string,
             claimPath: `/lost-found/claim/${claimToken}`,
+            holdAmountInr,
         },
     };
 }

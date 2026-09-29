@@ -12,6 +12,7 @@
 import { revalidatePath } from "next/cache";
 import { getClient } from "@/lib/lost-found/db";
 import { describeItemImage } from "@/lib/lost-found/gemini";
+import { MAX_DECLARED_VALUE_RUPEES, formatRupees } from "@/lib/lost-found/caution-policy";
 import {
     ITEM_KINDS,
     ITEM_TYPE_SLUGS,
@@ -39,6 +40,22 @@ export type CreateItemInput = {
     location?: string;
     /** Optional. The finder may prefer to be contacted through the app. */
     contact?: string;
+    /**
+     * Optional. What the poster says the item is worth, in WHOLE RUPEES — not
+     * paise, and not a float. See 0120's header for why the unit is rupees.
+     *
+     * It exists for exactly one purpose: sizing the caution hold a claimant will
+     * be charged (0121's `caution_hold_for()`). It is not a valuation, not an
+     * offer, and nothing in this schema pays an owner anything with it, which is
+     * what the form's own copy says next to the field.
+     *
+     * Optional in the same way `contact` is optional, for the same reason: every
+     * required field on this form is a listing that never gets posted, and plenty
+     * of honest finders genuinely do not know what a second-hand water bottle is
+     * worth. A null here is a normal answer, and the policy has a documented
+     * default for it — not the floor, deliberately.
+     */
+    declaredValue?: number | null;
     images: File[];
     /**
      * Set false to skip the AI description. The listing still works without it —
@@ -79,6 +96,30 @@ export async function createItem(input: CreateItemInput): Promise<Result<PublicI
             ok: false,
             error: "Describe the item in a sentence or two — what it looks like and anything distinctive on it.",
         };
+    }
+
+    // THE ESTIMATE, validated at the boundary rather than trusted from the form.
+    // 0120's CHECK refuses <=0 and >10,000,000 at the column, and this refuses it
+    // in words the person who typed it can act on. Blank is not an error.
+    let declaredValue: number | null = null;
+    if (input.declaredValue !== null && input.declaredValue !== undefined) {
+        if (!Number.isFinite(input.declaredValue)) {
+            return { ok: false, error: "The value you entered is not a number." };
+        }
+        declaredValue = Math.trunc(input.declaredValue);
+        if (declaredValue <= 0) {
+            return {
+                ok: false,
+                error:
+                    "If you give a value, it has to be at least ₹1 — or leave it blank and the claim cost falls back to the default.",
+            };
+        }
+        if (declaredValue > MAX_DECLARED_VALUE_RUPEES) {
+            return {
+                ok: false,
+                error: `The value has to be under ${formatRupees(MAX_DECLARED_VALUE_RUPEES)}. Leave it blank if you genuinely do not know.`,
+            };
+        }
     }
 
     const images = (input.images ?? []).filter((f) => f && f.size > 0);
@@ -145,6 +186,9 @@ export async function createItem(input: CreateItemInput): Promise<Result<PublicI
             ai_description: aiDescription,
             owner_id: user.id,
             contact: input.contact?.trim() || null,
+            // Null is the "unknown" answer and is a normal one — 0121 sizes the
+            // hold from it via the documented default, not by treating it as zero.
+            declared_value: declaredValue,
             status: "open",
         })
         .select("id, public_token")

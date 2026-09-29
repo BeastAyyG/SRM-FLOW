@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { CopyLink } from "@/components/lost-found/copy-link";
+import { getHoldForClaim } from "@/app/actions/lost-found/caution";
+import { HoldStatement } from "@/components/lost-found/caution-notice";
+import { formatRupees, holdReleaseSentence } from "@/lib/lost-found/caution-policy";
 
 /**
  * The claim path, shown once.
@@ -26,6 +29,13 @@ export default async function ClaimSubmittedPage({
 }) {
     const { token } = await params;
     const claimPath = `/lost-found/claim/${token}`;
+
+    // Best effort, for the same reason the claim page treats it that way: this page
+    // is the one copy of the credential the app ever renders, and it must still
+    // render if the ledger cannot be reached. Null means no deposit is recorded,
+    // which is shown as itself rather than as ₹0.
+    const holdResult = await getHoldForClaim(token).catch(() => null);
+    const hold = holdResult?.ok ? holdResult.data.hold : null;
 
     return (
         <div className="bg-[var(--bg-deep)] min-h-screen">
@@ -58,6 +68,27 @@ export default async function ClaimSubmittedPage({
                     <Link href={claimPath} className="btn-primary text-sm inline-block">
                         Continue to your claim
                     </Link>
+
+                    {hold ? (
+                        <HoldStatement
+                            amountInr={hold.amountInr}
+                            tone="warning"
+                            sentences={[
+                                holdReleaseSentence(hold.amountInr),
+                                `It was sized from ${
+                                    hold.declaredValueInr !== null
+                                        ? `the ${formatRupees(hold.declaredValueInr)} the poster gave`
+                                        : "no value being given for the item"
+                                }.`,
+                            ]}
+                        />
+                    ) : (
+                        <p className="text-[11px] leading-relaxed text-[var(--text-subtle)]">
+                            No deposit is recorded against this claim, so nothing is being held. If
+                            you expected one, the caution ledger may not be installed on this
+                            project yet.
+                        </p>
+                    )}
                 </section>
             </div>
         </div>

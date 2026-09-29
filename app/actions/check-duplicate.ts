@@ -1,6 +1,7 @@
 "use server";
 
-import { createClient } from "@/lib/supabase-server";
+import { createAnonReadClient } from "@/lib/supabase/read";
+import { hashImageFile } from "@/lib/image-hash";
 
 export interface DuplicateCheckResult {
     isDuplicate: boolean;
@@ -16,33 +17,21 @@ export interface DuplicateCheckResult {
     reason?: string;
 }
 
-// Generate a simple hash from image bytes for quick comparison
-async function generateImageHash(file: File): Promise<string> {
-    const arrayBuffer = await file.arrayBuffer();
-    const bytes = new Uint8Array(arrayBuffer);
-
-    // Hash: file size + sampled bytes
-    let hash = file.size.toString(16);
-    const sampleSize = Math.min(bytes.length, 2000);
-
-    for (let i = 0; i < sampleSize; i += 20) {
-        hash += bytes[i].toString(16).padStart(2, '0');
-    }
-
-    return hash;
-}
+// F13: the fingerprint lives in lib/image-hash.ts so it is byte-identical to the one
+// submit-report.ts stores. Two local copies that disagreed made the exact-match alert dead.
 
 export async function checkDuplicateAction(formData: FormData): Promise<DuplicateCheckResult> {
-    const file = formData.get("image") as File;
-    const supabase = createClient();
+    const file = formData.get("image") as File | null;
 
-    if (!file || !supabase) {
+    if (!file || file.size === 0) {
         return { isDuplicate: false };
     }
 
+    const supabase = createAnonReadClient();
+
     try {
         // Step 1: Generate hash for new image
-        const newHash = await generateImageHash(file);
+        const newHash = await hashImageFile(file);
 
         // Step 2: Check for exact hash match in database (fast, no AI)
         const { data: hashMatches, error: hashError } = await supabase
@@ -116,8 +105,9 @@ export async function checkDuplicateAction(formData: FormData): Promise<Duplicat
     }
 }
 
+/** Exposed so the stored fingerprint and the looked-up one can be compared directly. */
 export async function getImageHash(formData: FormData): Promise<string> {
-    const file = formData.get("image") as File;
-    if (!file) return "";
-    return generateImageHash(file);
+    const file = formData.get("image") as File | null;
+    if (!file || file.size === 0) return "";
+    return hashImageFile(file);
 }

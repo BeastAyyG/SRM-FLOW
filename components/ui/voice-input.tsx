@@ -1,91 +1,162 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import { Mic, Square, Loader2, Globe, Volume2 } from "lucide-react";
+import { useState, useRef, useEffect, useSyncExternalStore } from "react";
+import { Mic, Square, Globe, Volume2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { detectVoiceCategory, type SpeechLocale } from "@/lib/voice-category";
 
 interface VoiceInputProps {
     onTranscript?: (text: string) => void;
     onCategoryDetect?: (category: string) => void;
-    onRecordingComplete?: (text: string, language: string) => void;
+    onRecordingComplete?: (text: string, language: SpeechLocale) => void;
+}
+
+/**
+ * `recognition` is a browser global with no DOM lib type in this project's TypeScript
+ * configuration, which is why the original file reached for `any` throughout.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type SpeechRecognition = any;
+
+const noSubscription = () => () => {};
+
+/**
+ * Browser speech support is fixed for the life of the page, so it is read as an external
+ * store rather than copied into state — a `useState` written from an effect is what makes
+ * the whole component re-render on mount for no reason. The server snapshot says "supported"
+ * so the control hydrates with the markup the server sent, and an unsupported browser settles
+ * to the honest note one render later.
+ */
+function useSpeechRecognitionSupport(): boolean {
+    return useSyncExternalStore(
+        noSubscription,
+        () =>
+            typeof window !== "undefined" &&
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            Boolean((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition),
+        () => true,
+    );
 }
 
 export function VoiceInput({ onTranscript, onCategoryDetect, onRecordingComplete }: VoiceInputProps) {
     const [isListening, setIsListening] = useState(false);
     const [transcript, setTranscript] = useState("");
-    const [language, setLanguage] = useState<"en-US" | "hi-IN">("en-US");
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const recognitionRef = useRef<any>(null);
+    const [language, setLanguage] = useState<SpeechLocale>("en-US");
+    const [error, setError] = useState<string | null>(null);
+    const supported = useSpeechRecognitionSupport();
+    const recognitionRef = useRef<SpeechRecognition>(null);
+    /** Finalised speech of the running session. Interim results are never trusted. */
+    const finalRef = useRef("");
+    /** The locale the running session actually listens in, which is not necessarily `language`. */
+    const sessionLocaleRef = useRef<SpeechLocale>("en-US");
 
     useEffect(() => {
-        if (typeof window !== "undefined") {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const SpeechRecognition = (window as any).webkitSpeechRecognition || (window as any).SpeechRecognition;
+        if (typeof window === "undefined") return;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const SpeechRecognitionCtor = (window as any).webkitSpeechRecognition || (window as any).SpeechRecognition;
 
-            if (SpeechRecognition) {
-                recognitionRef.current = new SpeechRecognition();
-                recognitionRef.current.continuous = true;
-                recognitionRef.current.interimResults = true;
-            }
-        }
+        if (!SpeechRecognitionCtor) return;
+
+        recognitionRef.current = new SpeechRecognitionCtor();
+        recognitionRef.current.continuous = true;
+        recognitionRef.current.interimResults = true;
+
+        return () => {
+            // A recognition object keeps firing callbacks after unmount; without this the
+            // unmounted component's onend would still try to deliver a transcript.
+            recognitionRef.current?.abort?.();
+            recognitionRef.current = null;
+        };
     }, []);
 
-    const detectCategory = (text: string) => {
-        const lower = text.toLowerCase();
+    const stopListening = () => {
+        // Only stop(): `onend` is the single place a session is delivered, so an auto-stop
+        // (Chrome ends the session after a pause in speech) reports the transcript too.
+        recognitionRef.current?.stop();
+    };
 
-        // Hindi & English Keywords
-        if (lower.includes("fire") || lower.includes("aag") || lower.includes("jal")) return "Fire / Explosion";
-        if (lower.includes("accident") || lower.includes("crash") || lower.includes("takkar")) return "Accident";
-        if (lower.includes("pothole") || lower.includes("gaddha") || lower.includes("road")) return "Pothole";
-        if (lower.includes("water") || lower.includes("pani") || lower.includes("leak")) return "Water Issue";
-        if (lower.includes("garbage") || lower.includes("kachra") || lower.includes("gandagi")) return "Garbage";
-        if (lower.includes("light") || lower.includes("andhera") || lower.includes("electric")) return "Street Light";
+    const startListening = () => {
+        const recognition = recognitionRef.current;
+        if (!recognition) return;
 
-        return null;
+        setError(null);
+        finalRef.current = "";
+        setTranscript("");
+        sessionLocaleRef.current = language;
+        recognition.lang = language;
+
+        recognition.onresult = (
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            event: any
+        ) => {
+            let pending = "";
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                const result = event.results[i];
+                if (result.isFinal) {
+                    // Append: this used to overwrite the session with only the newest chunk, so
+                    // a two-sentence report reached the form as its last few words.
+                    finalRef.current = `${finalRef.current} ${result[0].transcript}`.trim();
+                    const category = detectVoiceCategory(finalRef.current, sessionLocaleRef.current);
+                    if (category) onCategoryDetect?.(category);
+                } else {
+                    pending += result[0].transcript;
+                }
+            }
+            const full = [finalRef.current, pending].filter(Boolean).join(" ");
+            setTranscript(full);
+            onTranscript?.(full);
+        };
+
+        // Without this handler an auto-stop left the button showing "Stop Recording" forever
+        // and, worse, delivered nothing: the Hindi complaint was transcribed and then dropped.
+        recognition.onend = () => {
+            setIsListening(false);
+            const text = finalRef.current.trim();
+            if (!text) return;
+            onRecordingComplete?.(text, sessionLocaleRef.current);
+        };
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        recognition.onerror = (event: any) => {
+            setError(event?.error === "not-allowed"
+                ? "Microphone access was blocked. Allow it, or type the description."
+                : `Voice capture failed: ${event?.error ?? "unknown error"}. Type the description instead.`);
+        };
+
+        recognition.start();
+        setIsListening(true);
     };
 
     const toggleListening = () => {
         if (!recognitionRef.current) {
-            alert("Voice recognition not supported in this browser.");
+            setError("Voice recognition is not supported in this browser.");
             return;
         }
-
-        if (isListening) {
-            recognitionRef.current.stop();
-            setIsListening(false);
-            // Trigger complete with the FINAL transcript
-            onRecordingComplete?.(transcript, language);
-        } else {
-            // Reset for new session
-            setTranscript("");
-            recognitionRef.current.lang = language;
-            recognitionRef.current.start();
-            setIsListening(true);
-
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            recognitionRef.current.onresult = (event: any) => {
-                let currentTranscript = "";
-                for (let i = event.resultIndex; i < event.results.length; i++) {
-                    currentTranscript += event.results[i][0].transcript;
-                }
-                setTranscript(currentTranscript);
-                onTranscript?.(currentTranscript);
-
-                const category = detectCategory(currentTranscript);
-                if (category && onCategoryDetect) {
-                    onCategoryDetect(category);
-                }
-            };
-        }
+        if (isListening) stopListening();
+        else startListening();
     };
+
+    if (!supported) {
+        return (
+            <p className="text-xs text-[var(--text-muted)]">
+                Voice input needs the browser&apos;s speech recognition. Type the description instead.
+            </p>
+        );
+    }
 
     return (
         <div className="space-y-3">
             <div className="flex items-center gap-2 mb-2">
                 <button
                     type="button"
+                    // The recogniser reads `lang` only when a session starts, so switching
+                    // mid-recording used to leave a session listening in English while the
+                    // finished transcript was reported as Hindi — the description then skipped
+                    // translation and arrived in the wrong script.
                     onClick={() => setLanguage(l => l === "en-US" ? "hi-IN" : "en-US")}
-                    className="text-xs flex items-center gap-1.5 px-2 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--glass-border)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition-colors"
+                    disabled={isListening}
+                    title={isListening ? "Stop recording to change the language" : undefined}
+                    className="text-xs flex items-center gap-1.5 px-2 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--glass-border)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     <Globe className="w-3 h-3" />
                     {language === "en-US" ? "English" : "Hindi (हिंदी)"}
@@ -123,6 +194,12 @@ export function VoiceInput({ onTranscript, onCategoryDetect, onRecordingComplete
                     )}
                 </button>
             </div>
+
+            {error && (
+                <p role="alert" className="text-xs text-red-500">
+                    {error}
+                </p>
+            )}
 
             {transcript && isListening && (
                 <div className="p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--glass-border)] text-sm text-[var(--text-secondary)] animate-in fade-in slide-in-from-bottom-2">

@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { ArrowBigUp, Share2, Loader2, Link as LinkIcon, Download, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import html2canvas from "html2canvas";
+import { upvoteReportAction } from "@/app/actions/upvote";
+import type { ActionErrorCode } from "@/lib/action-result";
 
 interface UpvoteButtonProps {
     count: number;
@@ -14,49 +17,78 @@ export function UpvoteButton({ count: initialCount, reportId }: UpvoteButtonProp
     const [count, setCount] = useState(initialCount);
     const [hasUpvoted, setHasUpvoted] = useState(false);
     const [isAnimating, setIsAnimating] = useState(false);
+    const [isBusy, setIsBusy] = useState(false);
+    const [failure, setFailure] = useState<{ code: ActionErrorCode; message: string } | null>(null);
 
-    const handleUpvote = () => {
-        if (hasUpvoted) {
-            setCount(c => c - 1);
-            setHasUpvoted(false);
-        } else {
-            setCount(c => c + 1);
-            setHasUpvoted(true);
-            setIsAnimating(true);
-            setTimeout(() => setIsAnimating(false), 500); // Reset animation
+    const handleUpvote = async () => {
+        // A second tap used to decrement the local counter, which taught citizens that
+        // "Me Too!" was withdrawable. It is not: 0011 records one vote per person, so the
+        // only honest second tap is no tap.
+        if (isBusy || hasUpvoted) return;
+
+        setIsBusy(true);
+        setFailure(null);
+
+        const result = await upvoteReportAction(reportId);
+        setIsBusy(false);
+
+        if (!result.ok) {
+            setFailure({ code: result.code, message: result.error });
+            return;
         }
-        // TODO: Call API to persist upvote
+
+        // The number the database holds, not a local guess at it.
+        setCount(result.data.upvotes);
+        setHasUpvoted(true);
+        setIsAnimating(true);
+        setTimeout(() => setIsAnimating(false), 500);
     };
 
     return (
-        <button
-            onClick={handleUpvote}
-            className={cn(
-                "flex items-center gap-1 px-3 py-1.5 rounded-full transition-all active:scale-95 group relative overflow-hidden",
-                hasUpvoted
-                    ? "bg-orange-500/10 text-orange-600 border border-orange-500/20"
-                    : "bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-            )}
-        >
-            <ArrowBigUp
+        <div className="flex flex-col items-start gap-1">
+            <button
+                onClick={handleUpvote}
+                disabled={isBusy}
+                aria-pressed={hasUpvoted}
                 className={cn(
-                    "w-5 h-5 transition-transform",
-                    hasUpvoted && "fill-current",
-                    isAnimating && "animate-bounce"
+                    "flex items-center gap-1 px-3 py-1.5 rounded-full transition-all active:scale-95 group relative overflow-hidden disabled:opacity-60",
+                    hasUpvoted
+                        ? "bg-orange-500/10 text-orange-600 border border-orange-500/20"
+                        : "bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                 )}
-            />
-            <span className="font-bold text-sm">{count}</span>
-            {hasUpvoted && (
-                <span className="text-xs ml-1 font-medium hidden sm:inline">Me Too!</span>
-            )}
+            >
+                <ArrowBigUp
+                    className={cn(
+                        "w-5 h-5 transition-transform",
+                        hasUpvoted && "fill-current",
+                        isAnimating && "animate-bounce"
+                    )}
+                />
+                <span className="font-bold text-sm">{count}</span>
+                {hasUpvoted && (
+                    <span className="text-xs ml-1 font-medium hidden sm:inline">Me Too!</span>
+                )}
 
-            {/* Particle effect simulation for click */}
-            {isAnimating && (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="w-10 h-10 bg-orange-500/20 rounded-full animate-ping"></div>
-                </div>
+                {/* Particle effect simulation for click */}
+                {isAnimating && (
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <div className="w-10 h-10 bg-orange-500/20 rounded-full animate-ping"></div>
+                    </div>
+                )}
+            </button>
+
+            {failure && (
+                <span className="text-[10px] text-orange-600">
+                    {failure.code === "unauthenticated" ? (
+                        <Link href="/login" className="underline">
+                            Sign in to second this
+                        </Link>
+                    ) : (
+                        failure.message
+                    )}
+                </span>
             )}
-        </button>
+        </div>
     );
 }
 

@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { ArrowLeft, MapPin, Clock, MessageCircle, Send, AlertTriangle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import type { Report } from "@/lib/types";
+import { useAuth } from "@/lib/auth-context";
 import { addCommentAction, type Comment } from "@/app/actions/comments";
 
 interface ReportDetailClientProps {
@@ -15,7 +17,7 @@ interface ReportDetailClientProps {
 import { getPublicReportUpdates } from "@/app/actions/get-updates";
 import type { ReportUpdate } from "@/lib/types";
 import { useEffect } from "react";
-import { ShieldCheck, CheckCircle2, Clipboard } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 
 function OfficialUpdatesTimeline({ reportId }: { reportId: string }) {
     const [updates, setUpdates] = useState<ReportUpdate[]>([]);
@@ -24,7 +26,7 @@ function OfficialUpdatesTimeline({ reportId }: { reportId: string }) {
     useEffect(() => {
         const fetchUpdates = async () => {
             const res = await getPublicReportUpdates(reportId);
-            if (res.success && res.data) {
+            if (res.ok) {
                 setUpdates(res.data);
             }
             setLoading(false);
@@ -71,12 +73,18 @@ function OfficialUpdatesTimeline({ reportId }: { reportId: string }) {
                             </div>
                             {update.description}
 
-                            {/* If image exists (future) */}
                             {update.image_url && (
-                                <div className="mt-2 rounded overflow-hidden border border-slate-200">
-                                    <div className="bg-slate-100 p-8 text-center text-xs text-slate-400">
-                                        [ Evidence Photo ]
-                                    </div>
+                                <div className="mt-2 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900">
+                                    {/* The proof photo is what closes a ticket, so it has to be
+                                        visible: this rendered a grey "[ Evidence Photo ]" box and
+                                        discarded image_url even after F4 started storing it. */}
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                        src={update.image_url}
+                                        alt={`Proof for ${update.type} update`}
+                                        className="w-full max-h-64 object-cover"
+                                        loading="lazy"
+                                    />
                                 </div>
                             )}
                         </div>
@@ -89,35 +97,36 @@ function OfficialUpdatesTimeline({ reportId }: { reportId: string }) {
 
 export default function ReportDetailClient({ report, initialComments }: ReportDetailClientProps) {
     const router = useRouter(); // ... rest of the component
+    const { user, loading: authLoading } = useAuth();
     const [comments, setComments] = useState<Comment[]>(initialComments);
     const [newComment, setNewComment] = useState("");
-    const [userName, setUserName] = useState("");
+    const [commentError, setCommentError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const handleSubmitComment = async () => {
-        if (!newComment.trim()) return;
+        const content = newComment.trim();
+        if (!content) return;
 
         setIsSubmitting(true);
+        setCommentError(null);
+
         const formData = new FormData();
         formData.append("reportId", report.id);
-        formData.append("content", newComment);
-        formData.append("userName", userName || "Anonymous");
+        formData.append("content", content);
 
         const result = await addCommentAction(formData);
-
-        if (result.success) {
-            // Optimistic update
-            setComments(prev => [...prev, {
-                id: crypto.randomUUID(),
-                report_id: report.id,
-                user_id: "anonymous",
-                user_name: userName || "Anonymous",
-                content: newComment,
-                created_at: new Date().toISOString()
-            }]);
-            setNewComment("");
-        }
         setIsSubmitting(false);
+
+        if (!result.ok) {
+            setCommentError(result.error);
+            return;
+        }
+
+        // The stored row, not a locally invented one: the previous version appended a
+        // fabricated id and user_id "anonymous" and so displayed an attribution the database
+        // never held.
+        setComments((prev) => [...prev, result.data]);
+        setNewComment("");
     };
 
     const severityColor = report.severity > 7 ? "text-[var(--brand)]" : report.severity > 4 ? "text-[var(--warning)]" : "text-[var(--success)]";
@@ -225,32 +234,47 @@ export default function ReportDetailClient({ report, initialComments }: ReportDe
 
                     {/* Add Comment Form */}
                     <div className="border-t border-neutral-100 dark:border-neutral-800 pt-4">
-                        <div className="mb-3">
-                            <input
-                                type="text"
-                                placeholder="Your name (optional)"
-                                value={userName}
-                                onChange={(e) => setUserName(e.target.value)}
-                                className="w-full px-4 py-2 text-sm rounded-lg border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 focus:ring-2 focus:ring-[var(--brand)] outline-none"
-                            />
-                        </div>
-                        <div className="flex gap-2">
-                            <input
-                                type="text"
-                                placeholder="Write a comment..."
-                                value={newComment}
-                                onChange={(e) => setNewComment(e.target.value)}
-                                onKeyDown={(e) => e.key === "Enter" && handleSubmitComment()}
-                                className="flex-1 px-4 py-3 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 focus:ring-2 focus:ring-[var(--brand)] outline-none"
-                            />
-                            <button
-                                onClick={handleSubmitComment}
-                                disabled={isSubmitting || !newComment.trim()}
-                                className="px-4 py-3 bg-[var(--brand)] hover:opacity-90 disabled:opacity-50 text-white rounded-xl transition-colors"
+                        {commentError && (
+                            <p
+                                role="alert"
+                                className="mb-3 text-sm text-red-600 dark:text-red-400"
                             >
-                                <Send className="w-5 h-5" />
-                            </button>
-                        </div>
+                                {commentError}
+                            </p>
+                        )}
+
+                        {!authLoading && !user ? (
+                            <div className="text-center py-2">
+                                <p className="text-neutral-500 text-sm mb-3">
+                                    Sign in to comment — your name comes from your profile, so a
+                                    comment cannot be posted as someone else.
+                                </p>
+                                <Link
+                                    href="/login"
+                                    className="inline-flex px-4 py-2 rounded-lg bg-[var(--brand)] text-white text-sm font-medium"
+                                >
+                                    Sign in
+                                </Link>
+                            </div>
+                        ) : (
+                            <div className="flex gap-2">
+                                <input
+                                    type="text"
+                                    placeholder="Write a comment..."
+                                    value={newComment}
+                                    onChange={(e) => setNewComment(e.target.value)}
+                                    onKeyDown={(e) => e.key === "Enter" && handleSubmitComment()}
+                                    className="flex-1 px-4 py-3 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 focus:ring-2 focus:ring-[var(--brand)] outline-none"
+                                />
+                                <button
+                                    onClick={handleSubmitComment}
+                                    disabled={isSubmitting || !newComment.trim()}
+                                    className="px-4 py-3 bg-[var(--brand)] hover:opacity-90 disabled:opacity-50 text-white rounded-xl transition-colors"
+                                >
+                                    <Send className="w-5 h-5" />
+                                </button>
+                            </div>
+                        )}
                     </div>
                 </div>
             </main>

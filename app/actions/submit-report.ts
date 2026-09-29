@@ -1,112 +1,124 @@
 "use server";
 
-import { createClient } from "@/lib/supabase-server";
 import { revalidatePath } from "next/cache";
+import { createServerSupabase } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session";
+import { fail, ok, type ActionResult } from "@/lib/action-result";
+import { hashImageFile } from "@/lib/image-hash";
 
-// Simple hash function for image comparison
-async function generateImageHash(file: File): Promise<string> {
-    const arrayBuffer = await file.arrayBuffer();
-    const bytes = new Uint8Array(arrayBuffer);
+const BUCKET = "report-images";
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const MIN_SEVERITY = 1;
+const MAX_SEVERITY = 10;
+const MAX_DESCRIPTION_CHARS = 2000;
 
-    // Use first 1000 bytes + file size for a quick hash
-    let hash = file.size.toString();
-    const sampleSize = Math.min(bytes.length, 1000);
-
-    for (let i = 0; i < sampleSize; i += 10) {
-        hash += bytes[i].toString(16);
-    }
-
-    return hash;
+function readNumber(formData: FormData, key: string): number | null {
+    const value = Number.parseFloat(formData.get(key) as string);
+    return Number.isFinite(value) ? value : null;
 }
 
-export async function submitReportAction(
-    prevState: { message: string; success?: boolean } | null,
-    formData: FormData
-) {
-    const category = formData.get("category") as string;
-    const description = formData.get("description") as string;
-    const severity = parseInt(formData.get("severity") as string);
-    const lat = parseFloat(formData.get("lat") as string);
-    const lng = parseFloat(formData.get("lng") as string);
-    const imageFile = formData.get("image") as File;
-    // Allow client to pass user_id (needed for Mock Auth demo)
-    const userId = (formData.get("user_id") as string) || null;
+/**
+ * Files a complaint.
+ *
+ * Two things were wrong here. The `if (!supabase)` branch returned
+ * `{ success: true, message: "Report processed (Mock)" }`, and because the client factory
+ * returns a client or throws rather than returning null, that branch was unreachable in the
+ * only sense that matters: no deployment can take it, yet its presence invited the reader to
+ * believe a mock success path exists. It is gone, and so is every other simulated-success
+ * return in this file.
+ *
+ * It also took `user_id` straight from FormData ("needed for Mock Auth demo") and only
+ * overwrote it if `auth.getUser()` happened to answer — on the anon, sessionless client that
+ * cannot resolve a session, so the client-supplied id won. Authorship is now read from the
+ * caller's own session and FormData `user_id` is ignored; migration 0006 backs that up in the
+ * database with `with check ( user_id is null or user_id = auth.uid() )`.
+ *
+ * An upload failure aborts the submission rather than continuing with `imageUrl = ""`. An
+ * empty image_url plus an empty image_hash used to be written silently, which lost both the
+ * evidence and the duplicate-detection fingerprint.
+ */
+export async function submitReportAction(formData: FormData): Promise<ActionResult<string>> {
+    const category = ((formData.get("category") as string) ?? "").trim();
+    const description = ((formData.get("description") as string) ?? "").trim();
+    const severity = readNumber(formData, "severity");
+    const lat = readNumber(formData, "lat");
+    const lng = readNumber(formData, "lng");
+    const imageFile = formData.get("image") as File | null;
 
-    // 1. Handle Image - Use Supabase Storage (not base64 to avoid timeouts)
+    if (!category) {
+        return fail("validation", "Choose a category.");
+    }
+    if (severity === null || severity < MIN_SEVERITY || severity > MAX_SEVERITY) {
+        return fail("validation", "Severity must be between 1 and 10.");
+    }
+    if (lat === null || lng === null) {
+        return fail("validation", "A location is required. Allow GPS access or set the pin manually.");
+    }
+    if (description.length > MAX_DESCRIPTION_CHARS) {
+        return fail("validation", `Keep the description under ${MAX_DESCRIPTION_CHARS} characters.`);
+    }
+
+    if (imageFile && imageFile.size > 0 && !imageFile.type.startsWith("image/")) {
+        return fail("validation", "Only image files can be attached.");
+    }
+    if (imageFile && imageFile.size > MAX_IMAGE_BYTES) {
+        return fail("validation", "That image is larger than 8 MB.");
+    }
+
+    const supabase = await createServerSupabase();
+
+    // Anonymous reporting is a supported product path, so a missing session is not an error
+    // here — but when a session exists its id is the only one that may be filed.
+    const user = await getSessionUser();
+
     let imageUrl = "";
     let imageHash = "";
 
-    const supabase = createClient();
-    if (!supabase) {
-        console.warn("Supabase not configured. Mock success.");
-        return { success: true, message: "Report processed (Mock)" };
-    }
-
-    // 0. Resolve User ID (Securely)
-    let finalUserId = userId;
-    try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-            finalUserId = user.id;
-        }
-    } catch (e) {
-        console.warn("Auth check failed, using provided ID or anonymous", e);
-    }
-
     if (imageFile && imageFile.size > 0) {
-        // Generate unique filename
-        const fileExt = imageFile.name.split('.').pop() || 'jpg';
-        const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-        const filePath = `reports/${fileName}`;
+        const rawExt = imageFile.name.split(".").pop() ?? "jpg";
+        const ext = rawExt.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+        const path = `reports/${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${ext}`;
 
-        // Upload to Supabase Storage
-        const { error: uploadError } = await supabase
-            .storage
-            .from("report-images")
-            .upload(filePath, imageFile, {
-                cacheControl: "3600",
-                upsert: false
-            });
+        const { error: uploadError } = await supabase.storage
+            .from(BUCKET)
+            .upload(path, imageFile, { cacheControl: "3600", upsert: false });
 
         if (uploadError) {
             console.error("Upload error:", uploadError);
-            // Fallback: store smaller thumbnail or skip image
-            imageUrl = "";
-        } else {
-            // Get public URL
-            const { data: urlData } = supabase.storage
-                .from("report-images")
-                .getPublicUrl(filePath);
-            imageUrl = urlData.publicUrl;
+            return fail("db", "The photo could not be uploaded. The report was not filed.");
         }
 
-        // Generate hash for duplicate detection
-        imageHash = await generateImageHash(imageFile);
+        imageUrl = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+        imageHash = await hashImageFile(imageFile);
     }
 
-    // 2. Insert into DB
-
-    const { error } = await supabase
+    const { data, error } = await supabase
         .from("reports")
         .insert({
-            user_id: finalUserId,
+            user_id: user?.id ?? null,
             category,
             description,
-            severity,
+            severity: Math.round(severity),
             lat,
             lng,
             image_url: imageUrl,
             image_hash: imageHash,
             status: "OPEN",
-        });
+        })
+        .select("id")
+        .maybeSingle();
 
     if (error) {
         console.error("Submission Error:", error);
-        return { success: false, message: "Failed to save report" };
+        return fail("db", "Failed to save report");
+    }
+    if (!data) {
+        // RLS rejects a write by returning zero rows rather than an error, so without this
+        // the action would report success for a complaint that was never stored.
+        return fail("rls_blocked", "Failed to save report");
     }
 
-    // 3. Revalidate
     revalidatePath("/");
 
-    return { success: true, message: "Report saved!" };
+    return ok(data.id as string);
 }

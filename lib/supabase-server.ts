@@ -1,12 +1,9 @@
-import { createClient as createClientPrimitive } from "@supabase/supabase-js";
+import { createAnonReadClient } from '@/lib/supabase/read';
 
-export const createClient = () => {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-
-    return createClientPrimitive(supabaseUrl, supabaseKey, {
-        auth: {
-            persistSession: false,
-        },
-    });
-};
+/**
+ * @deprecated Prefer `createServerSupabase()` from `@/lib/supabase/server` for anything
+ * that writes. This returns an anon, sessionless client: `auth.uid()` is always null, so
+ * a write through it runs as the `anon` role and succeeds only because a policy allows it.
+ * Kept as the export name its five existing call sites import.
+ */
+export const createClient = () => createAnonReadClient();

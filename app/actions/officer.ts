@@ -1,45 +1,30 @@
 'use server'
 
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
-import { ReportUpdateType } from "@/lib/types";
+import { createServerSupabase } from "@/lib/supabase/server";
+import { requireOfficer, requireUser } from "@/lib/supabase/session";
+import { fail, ok, type ActionResult } from "@/lib/action-result";
+import type { Report, ReportAssignment, ReportUpdate, ReportUpdateType } from "@/lib/types";
 
-// Helper to get supabase client
-async function getSupabase() {
-    const cookieStore = await cookies();
-    return createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-        {
-            cookies: {
-                get(name: string) {
-                    return cookieStore.get(name)?.value;
-                },
-            },
-        }
-    );
-}
+/**
+ * Every function here used to build its own client from a get-only cookie factory, which
+ * cannot persist a token refresh (that is why sessions appeared to work at all — middleware.ts
+ * renews them per request). They now share createServerSupabase().
+ *
+ * Server actions are dispatched by action id rather than by path, so middleware.ts never sees
+ * them: each action has to authorise itself. claimReport already did; postUpdate only checked
+ * that a user existed, and getNearbyReportsForOfficer checked nothing at all.
+ */
 
-// 1. Claim a report
-export async function claimReport(reportId: string) {
-    const supabase = await getSupabase();
+export async function claimReport(reportId: string): Promise<ActionResult<ReportAssignment>> {
+    const principal = await requireOfficer();
+    if (!principal.ok) return fail(principal.code, principal.error);
 
-    // Get current user
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { error: "Unauthorized" };
-
-    // Check role (Double check on server action for safety)
-    const { data: userData } = await supabase.from('users').select('role').eq('id', user.id).single();
-    if (!userData || (userData.role !== 'official' && userData.role !== 'admin')) {
-        return { error: "Unauthorized: Officials only" };
-    }
-
-    // Insert assignment
+    const supabase = await createServerSupabase();
     const { data, error } = await supabase
         .from('report_assignments')
         .insert({
             report_id: reportId,
-            officer_id: user.id,
+            officer_id: principal.data.user.id,
             status: 'ACTIVE'
         })
         .select()
@@ -47,29 +32,53 @@ export async function claimReport(reportId: string) {
 
     if (error) {
         console.error("Error claiming report:", error);
-        return { error: error.message };
+        return fail('db', error.message);
     }
 
-    // Update report status to IN_PROGRESS if strictly needed, 
-    // or we can rely on assignment presence. Let's update status for clarity.
-    await supabase.from('reports').update({ status: 'IN_PROGRESS', officer_id: user.id }).eq('id', reportId);
+    const { error: statusError } = await supabase
+        .from('reports')
+        .update({ status: 'IN_PROGRESS', officer_id: principal.data.user.id })
+        .eq('id', reportId);
 
-    return { success: true, data };
+    if (statusError) {
+        // The assignment already exists, so this is reported rather than swallowed: an
+        // officer would otherwise see a claimed ticket still listed as OPEN.
+        console.error("Claimed report but could not move it to IN_PROGRESS:", statusError);
+    }
+
+    return ok(data as ReportAssignment);
 }
 
-// 2. Post an update (Progress/Resolution)
-export async function postUpdate(reportId: string, type: ReportUpdateType, description: string, imageUrl?: string) {
-    const supabase = await getSupabase();
+/**
+ * Posts a progress update, a resolution, or an internal note.
+ *
+ * A resolution without an image is rejected here, not just in the UI: the whole product
+ * promise is "work done, final photo posted, then closed", and a client-side check alone
+ * could be bypassed by calling the action directly. work-console.tsx:22-26 discarded the
+ * selected file and passed imageUrl: undefined every time, so tickets closed with no proof.
+ */
+export async function postUpdate(
+    reportId: string,
+    type: ReportUpdateType,
+    description: string,
+    imageUrl?: string
+): Promise<ActionResult<ReportUpdate>> {
+    const principal = await requireOfficer();
+    if (!principal.ok) return fail(principal.code, principal.error);
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { error: "Unauthorized" };
+    if (!description || !description.trim()) {
+        return fail('validation', 'Describe the action taken.');
+    }
+    if (type === 'resolution' && !imageUrl) {
+        return fail('validation', 'A resolution photo is required to close this report.');
+    }
 
-    // Insert update
+    const supabase = await createServerSupabase();
     const { data, error } = await supabase
         .from('report_updates')
         .insert({
             report_id: reportId,
-            officer_id: user.id,
+            officer_id: principal.data.user.id,
             type,
             description,
             image_url: imageUrl
@@ -79,33 +88,51 @@ export async function postUpdate(reportId: string, type: ReportUpdateType, descr
 
     if (error) {
         console.error("Error posting update:", error);
-        return { error: error.message };
+        return fail('db', error.message);
     }
 
-    // If resolution, update report status
     if (type === 'resolution') {
-        await supabase.from('reports').update({ status: 'RESOLVED' }).eq('id', reportId);
+        const { error: statusError } = await supabase
+            .from('reports')
+            .update({ status: 'RESOLVED' })
+            .eq('id', reportId);
 
-        // Mark assignment completed
-        await supabase
+        if (statusError) {
+            console.error("Posted resolution but could not close the report:", statusError);
+            return fail('db', statusError.message);
+        }
+
+        // report_assignments had no UPDATE policy before migration 0008, so this write was
+        // rejected by RLS and the result was never checked: a closed ticket stayed in the
+        // officer's ACTIVE list forever. The error is still logged, because a policy can be
+        // missing again in a database that has not had 0008 applied.
+        const { error: assignError } = await supabase
             .from('report_assignments')
             .update({ status: 'COMPLETED' })
             .eq('report_id', reportId)
-            .eq('officer_id', user.id);
+            .eq('officer_id', principal.data.user.id);
+
+        if (assignError) {
+            console.error("Failed to complete assignment:", assignError.message);
+        }
     }
 
-    return { success: true, data };
+    return ok(data as ReportUpdate);
 }
 
-// 3. Get nearby reports (Geospatial)
-export async function getNearbyReportsForOfficer(lat: number, lng: number, radiusKm: number = 5) {
-    const supabase = await getSupabase();
+/**
+ * Returns open complaints within radiusKm of a point. There is no PostGIS in this project,
+ * so this is a bounding box followed by an in-memory Euclidean refine.
+ */
+export async function getNearbyReportsForOfficer(
+    lat: number,
+    lng: number,
+    radiusKm: number = 5
+): Promise<ActionResult<Report[]>> {
+    const principal = await requireOfficer();
+    if (!principal.ok) return fail(principal.code, principal.error);
 
-    // Use RPC if available, or fetch loose box and filter in JS if PostGIS not enabled.
-    // For now, assuming standard fetch and basic lat/lng filtering for simplicity
-    // PROD: Use PostGIS st_dwithin
-
-    // Approximating: 1 deg lat ~ 111km. 5km ~ 0.045 deg
+    const supabase = await createServerSupabase();
     const range = radiusKm / 111;
 
     const { data, error } = await supabase
@@ -115,46 +142,74 @@ export async function getNearbyReportsForOfficer(lat: number, lng: number, radiu
         .lte('lat', lat + range)
         .gte('lng', lng - range)
         .lte('lng', lng + range)
-        .neq('status', 'RESOLVED') // Only show active
+        .neq('status', 'RESOLVED')
         .order('created_at', { ascending: false })
         .limit(50);
 
-    if (error) return { error: error.message };
+    if (error) return fail('db', error.message);
 
-    // Refine distance in memory (basic Euclidean for speed, Haversine better but costly in JS loop)
-    const activeReports = data.filter(r => {
+    const rows = (data ?? []) as Report[];
+    const within = rows.filter((r) => {
         const d = Math.sqrt(Math.pow(r.lat - lat, 2) + Math.pow(r.lng - lng, 2)) * 111;
         return d <= radiusKm;
     });
 
-    return { success: true, data: activeReports };
+    return ok(within);
 }
 
-// 4. Get my assignments
-export async function getMyAssignments() {
-    const supabase = await getSupabase();
-    const { data: { user } } = await supabase.auth.getUser();
+/**
+ * Every unresolved complaint, ordered the way the queue is worked: severity first, then the
+ * oldest. This is the fallback for an officer whose GPS is denied — /officer/nearby used to
+ * render a dead-end permission panel with a retry button and nothing else, which for someone
+ * already standing on campus meant the console had no route to any complaint at all.
+ *
+ * No radius is applied: a campus-wide list must not silently become a filter on wherever the
+ * officer happens to be, and lat/lng are the only location reports holds (0001).
+ */
+export async function getCampusReportsForOfficer(): Promise<ActionResult<Report[]>> {
+    const principal = await requireOfficer();
+    if (!principal.ok) return fail(principal.code, principal.error);
 
-    if (!user) return { error: "Unauthorized" };
+    const supabase = await createServerSupabase();
 
+    const { data, error } = await supabase
+        .from('reports')
+        .select('*')
+        .neq('status', 'RESOLVED')
+        .order('severity', { ascending: false })
+        .order('created_at', { ascending: true })
+        .limit(100);
+
+    if (error) return fail('db', error.message);
+
+    return ok((data ?? []) as Report[]);
+}
+
+export type OfficerAssignment = Report & { assignment_id: string; assigned_at: string };
+export async function getMyAssignments(): Promise<ActionResult<OfficerAssignment[]>> {
+    const principal = await requireUser();
+    if (!principal.ok) return fail(principal.code, principal.error);
+
+    const supabase = await createServerSupabase();
     const { data, error } = await supabase
         .from('report_assignments')
         .select(`
             *,
             reports (*)
         `)
-        .eq('officer_id', user.id)
+        .eq('officer_id', principal.data.id)
         .eq('status', 'ACTIVE');
 
-    if (error) return { error: error.message };
+    if (error) return fail('db', error.message);
 
-    // Flatten structure for easier UI consumption
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const assignments = (data as any[]).map((a) => ({
-        ...a.reports,
-        assignment_id: a.id,
-        assigned_at: a.assigned_at
-    }));
+    type Joined = { id: string; assigned_at: string; reports: Report | Report[] | null };
+    const assignments = ((data ?? []) as Joined[])
+        .map((a) => ({
+            ...(Array.isArray(a.reports) ? a.reports[0] : a.reports),
+            assignment_id: a.id,
+            assigned_at: a.assigned_at
+        }))
+        .filter((r): r is OfficerAssignment => Boolean(r.id));
 
-    return { success: true, data: assignments };
+    return ok(assignments);
 }

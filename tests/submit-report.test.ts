@@ -31,7 +31,7 @@ function imageFile(bytes: number[] = [1, 2, 3, 4, 5, 6, 7, 8]) {
 }
 
 const base = {
-    category: 'Garbage',
+    category: 'Cleanliness',
     description: 'Bin overflowing outside the hostel gate',
     severity: '6',
     lat: '12.6916',

@@ -34,10 +34,10 @@
         "openIssues": "Open Issues",
         "filter": {
             "all": "All",
-            "pothole": "Pothole",
-            "garbage": "Garbage",
-            "streetLight": "Street Light",
-            "waterLeak": "Water Leak"
+            "roadPaving": "Road / Paving",
+            "cleanliness": "Cleanliness",
+            "fanLighting": "Fan / Lighting",
+            "plumbing": "Plumbing"
         }
     },
     "report": {

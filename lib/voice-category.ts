@@ -8,33 +8,55 @@
  * default had picked.
  */
 
+import { type CampusCategory } from "@/lib/campus";
+
 /** Browser speech locales the recorder offers. */
 export type SpeechLocale = "en-US" | "hi-IN";
 
 /**
- * Values are the categories in components/feed/new-report-modal's CATEGORIES list, so a
- * detected category can be applied to the form directly. Swapping that list for the campus
- * taxonomy is a separate step and must update these strings with it.
+ * Every target is a `CampusCategory`, so a keyword can no longer point at a category the
+ * product does not offer. `lib/campus.ts` is the list the report picker renders, so this
+ * table and the picker cannot drift: renaming a category is a compile error here, and
+ * `tests/voice-category.test.ts` re-checks the targets against the taxonomy at runtime.
+ *
+ * The civic names this table used to return are gone with them. "Water Issue" conflated two
+ * campus categories (a burst riser and a dry tank), and "Street Light" conflated an electrical
+ * hazard with a tube light that has gone out, so both are split rather than renamed.
+ *
+ * Order matters: `detectVoiceCategory` takes the first group that matches, so the five
+ * same-day categories come first and a "gas leak" is never read as a "leak".
  */
-export const CATEGORY_KEYWORDS: Record<SpeechLocale, ReadonlyArray<{ category: string; words: ReadonlyArray<string> }>> = {
+export const CATEGORY_KEYWORDS: Record<SpeechLocale, ReadonlyArray<{ category: CampusCategory; words: ReadonlyArray<string> }>> = {
     "en-US": [
-        { category: "Fire / Explosion", words: ["fire", "aag", "jal", "burn"] },
-        { category: "Accident", words: ["accident", "crash", "takkar", "collision"] },
-        { category: "Pothole", words: ["pothole", "gaddha", "road break"] },
-        { category: "Water Issue", words: ["water", "pani", "leak", "pipe"] },
-        { category: "Garbage", words: ["garbage", "kachra", "trash", "waste"] },
-        { category: "Street Light", words: ["street light", "lamp post", "andhera", "electric", "dark"] },
+        { category: "Fire", words: ["fire", "aag", "jal", "burn", "smoke", "explosion", "bhadak", "dahak"] },
+        { category: "Gas Leak", words: ["gas leak", "gas smell", "lpg", "cylinder", "gas"] },
+        { category: "Electricity", words: ["electric", "power cut", "no power", "spark", "wire", "current", "shock", "lightning"] },
+        { category: "Medical", words: ["injured", "injury", "unconscious", "fainted", "bleeding", "ambulance", "vomit", "poisoned"] },
+        { category: "Safety / Security", words: ["accident", "crash", "takkar", "collision", "fight", "theft", "stolen", "harassment", "robbery", "unsafe"] },
+        { category: "Plumbing", words: ["leak", "pipe", "plumbing", "tap", "nal", "drip", "sewage", "drain", "toilet", "clogged"] },
+        { category: "Hostel Water", words: ["water", "pani", "paani", "tank", "supply"] },
+        { category: "Road / Paving", words: ["pothole", "gaddha", "road break", "road damage", "speed breaker", "paving"] },
+        { category: "Fan / Lighting", words: ["fan", "ceiling fan", "tube light", "bulb", "light", "lighting", "dark", "andhera"] },
+        { category: "Wi-Fi / Network", words: ["wifi", "wi-fi", "internet", "network", "no signal"] },
+        { category: "Classroom Equipment", words: ["projector", "classroom", "lecture", "microphone", "whiteboard", "computer"] },
+        { category: "Cleanliness", words: ["garbage", "kachra", "trash", "waste", "gandagi", "dirty", "not cleaned"] },
     ],
     "hi-IN": [
         // "जल" is deliberately absent: it means both "water" and "to burn", and it is a
         // substring of "बिजली" (electricity), so keeping it turned every power complaint into a
         // fire alarm.
-        { category: "Fire / Explosion", words: ["आग", "भड़क", "दहक", "धुआं"] },
-        { category: "Accident", words: ["टक्कर", "दुर्घटना", "एक्सीडेंट"] },
-        { category: "Pothole", words: ["गड्ढा", "सड़क"] },
-        { category: "Water Issue", words: ["पानी", "लीक", "नल", "पाइप"] },
-        { category: "Garbage", words: ["कचरा", "गंदगी", "रद्दी"] },
-        { category: "Street Light", words: ["बिजली", "रोशनी", "लाइट", "अंधेरा", "बल्ब"] },
+        { category: "Fire", words: ["आग", "भड़क", "दहक", "धुआं", "विस्फोट"] },
+        { category: "Gas Leak", words: ["गैस", "गैस लीक", "एलपीजी", "सिलेंडर"] },
+        { category: "Electricity", words: ["बिजली", "तार", "खंभा", "स्पाक", "शॉक", "करंट", "पावर"] },
+        { category: "Medical", words: ["घायल", "बेहोश", "खून", "उल्टी", "चक्कर", "एम्बुलेंस", "बीमार"] },
+        { category: "Safety / Security", words: ["दुर्घटना", "टक्कर", "एक्सीडेंट", "लड़ाई", "चोरी", "छेड़छाड़", "खतरा"] },
+        { category: "Plumbing", words: ["लीक", "पाइप", "नल", "सीवर", "नाली"] },
+        { category: "Hostel Water", words: ["पानी", "टंकी", "सप्लाई"] },
+        { category: "Road / Paving", words: ["गड्ढा", "सड़क", "पेच", "स्पीड ब्रेकर"] },
+        { category: "Fan / Lighting", words: ["पंखा", "सीलिंग", "ट्यूबलाइट", "बल्ब", "रोशनी", "लाइट", "अंधेरा"] },
+        { category: "Wi-Fi / Network", words: ["वाईफाई", "इंटरनेट", "नेटवर्क"] },
+        { category: "Classroom Equipment", words: ["प्रोजेक्टर", "क्लासरूम", "लैब", "माइक", "कंप्यूटर"] },
+        { category: "Cleanliness", words: ["कचरा", "गंदगी", "रद्दी", "सफाई"] },
     ],
 };
 

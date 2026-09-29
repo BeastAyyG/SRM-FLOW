@@ -34,10 +34,10 @@
         "openIssues": "खुले मुद्दे",
         "filter": {
             "all": "सभी",
-            "pothole": "गड्ढा",
-            "garbage": "कूड़ा",
-            "streetLight": "स्ट्रीट लाइट",
-            "waterLeak": "पानी रिसाव"
+            "roadPaving": "सड़क / पैविंग",
+            "cleanliness": "स्वच्छता",
+            "fanLighting": "पंखा / रोशनी",
+            "plumbing": "प्लंबिंग"
         }
     },
     "report": {

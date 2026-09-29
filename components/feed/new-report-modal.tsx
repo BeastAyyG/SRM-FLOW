@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Camera, X, AlertTriangle, Loader2 } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { Camera, X, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { compressImage } from "@/lib/image-utils";
 
@@ -10,7 +10,6 @@ import { submitReportAction } from "@/app/actions/submit-report";
 import { checkDuplicateAction, type DuplicateCheckResult } from "@/app/actions/check-duplicate";
 import type { AnalysisResult } from "@/lib/types";
 import { VoiceInput } from "@/components/ui/voice-input";
-import { useAuth } from "@/lib/auth-context";
 import { translateAction } from "@/app/actions/translate";
 
 interface NewReportModalProps {
@@ -19,7 +18,6 @@ interface NewReportModalProps {
 }
 
 export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
-    const { user } = useAuth(); // Get user for auth/mock auth
     const [step, setStep] = useState<"capture" | "analyzing" | "details" | "duplicate">("capture");
     const [imagePreview, setImagePreview] = useState<string | null>(null);
     const [imageFile, setImageFile] = useState<File | null>(null);
@@ -29,15 +27,19 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [duplicateInfo, setDuplicateInfo] = useState<DuplicateCheckResult | null>(null);
 
-    // Get Location on Mount
+    // Requested on open and again from the retry control, so a denied prompt is recoverable
+    // without ever filing the report at a coordinate nobody chose.
+    const requestLocation = useCallback(() => {
+        if (!("geolocation" in navigator)) return;
+        navigator.geolocation.getCurrentPosition(
+            (pos) => setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+            (err) => console.error("Location blocked", err)
+        );
+    }, []);
+
     useEffect(() => {
-        if (isOpen) {
-            navigator.geolocation.getCurrentPosition(
-                (pos) => setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-                (err) => console.error("Location blocked", err)
-            );
-        }
-    }, [isOpen]);
+        if (isOpen) requestLocation();
+    }, [isOpen, requestLocation]);
 
     // Reset state when modal closes
     useEffect(() => {
@@ -68,8 +70,9 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
             setError(null);
 
             try {
-                // Compress image before processing (max 500KB)
-                console.log(`Original size: ${(file.size / 1024).toFixed(0)}KB`);
+                // Compress image before processing (max 500KB). The same compressed bytes go to
+                // the duplicate check and to submit-report, which is what lets the two share one
+                // fingerprint (F13).
                 const compressedFile = await compressImage(file, 500);
                 setImageFile(compressedFile);
 
@@ -93,7 +96,6 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
                 formData.append("image", compressedFile);
 
                 const result = await analyzeImageAction(formData);
-                console.log("AI Result:", result);
 
                 setAnalysis(result);
                 setStep("details");
@@ -151,6 +153,15 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
                 </div>
 
                 <div className="p-6">
+                    {error && (
+                        <div
+                            role="alert"
+                            className="mb-4 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm"
+                        >
+                            {error}
+                        </div>
+                    )}
+
                     {step === "capture" && (
                         <div className="space-y-4">
                             <label className="flex flex-col items-center justify-center h-64 border-2 border-dashed border-neutral-300 rounded-xl cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors">
@@ -328,15 +339,37 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
                                         }) : null);
                                     }}
                                     onCategoryDetect={(cat) => {
-                                        console.log("Voice detected category:", cat);
+                                        // The recognised category has to reach the filed report;
+                                        // it used to be logged and thrown away, so a Hindi
+                                        // "गड्ढा" complaint was filed as "Other".
+                                        setAnalysis(prev => prev ? ({ ...prev, category: cat }) : prev);
                                     }}
                                 />
                             </div>
 
+                            {!location && (
+                                <button
+                                    type="button"
+                                    onClick={requestLocation}
+                                    className="w-full py-2 px-3 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-sm font-medium"
+                                >
+                                    Location unavailable. Tap to retry.
+                                </button>
+                            )}
+
                             <button
                                 disabled={isSubmitting}
                                 onClick={async () => {
-                                    const finalLocation = location || { lat: 28.6139, lng: 77.2090 }; // Default to New Delhi if GPS blocked
+                                    // F8: never file a complaint at a coordinate the user did not
+                                    // give us. The previous line was
+                                    // `location || { lat: 28.6139, lng: 77.2090 }`, which pinned
+                                    // every GPS-denied report to New Delhi — on a campus whose
+                                    // centre is 12.6916, 80.2094.
+                                    if (!location) {
+                                        setError("Location is required, and the report was not filed. Allow location access, then retry.");
+                                        return;
+                                    }
+                                    setError(null);
                                     setIsSubmitting(true);
 
                                     const formData = new FormData();
@@ -344,17 +377,22 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
                                     formData.append("severity", analysis.severityScore.toString());
                                     // Use state value instead of querySelector
                                     formData.append("description", analysis.description);
-                                    formData.append("lat", finalLocation.lat.toString());
-                                    formData.append("lng", finalLocation.lng.toString());
+                                    formData.append("lat", location.lat.toString());
+                                    formData.append("lng", location.lng.toString());
                                     if (imageFile) {
                                         formData.append("image", imageFile);
                                     }
-                                    // Attach User ID for Auth/Mock Auth
-                                    if (user?.id) {
-                                        formData.append("user_id", user.id);
+
+                                    const result = await submitReportAction(formData);
+
+                                    if (!result.ok) {
+                                        // The modal used to close on a failed insert, so the
+                                        // citizen believed the complaint was filed when it was not.
+                                        setError(result.error);
+                                        setIsSubmitting(false);
+                                        return;
                                     }
 
-                                    await submitReportAction(null, formData);
                                     setIsSubmitting(false);
                                     onClose();
                                 }}

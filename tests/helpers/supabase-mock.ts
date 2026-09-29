@@ -22,6 +22,11 @@ export type MockClientConfig = {
     role?: string | null;
     tables?: Record<string, TableReply>;
     rpc?: Record<string, { data?: unknown; error?: QueryError }>;
+    /**
+     * When set, every storage upload fails with this error. Used to prove a flow aborts
+     * instead of continuing with a missing photo.
+     */
+    uploadError?: QueryError;
 };
 
 const PGRST116 = 'JSON object requested, multiple (or no) rows returned';
@@ -192,6 +197,9 @@ export function createSupabaseMock(config: MockClientConfig = {}): MockSupabaseC
                 return {
                     async upload(path, file) {
                         calls.push({ table: null, op: `storage.upload:${bucket}`, args: [path, file] });
+                        if (config.uploadError) {
+                            return { data: null, error: config.uploadError };
+                        }
                         return { data: { path }, error: null };
                     },
                     async remove(paths) {

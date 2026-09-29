@@ -658,6 +658,38 @@ h6 {
 }
 
 /* ========================================
+   Materials - transparency and contrast preferences
+   ======================================== */
+
+/* Tailwind has no `prefers-reduced-transparency` variant, so the surfaces that
+   blur declare themselves with this class and go solid here. Borders get a
+   defined, higher-contrast colour under `prefers-contrast: more` as well. */
+@media (prefers-reduced-transparency: reduce) {
+
+  .surface-adaptive,
+  .glass-card,
+  .glass-card-static,
+  .glass-card-interactive {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--bg-surface);
+  }
+}
+
+@media (prefers-contrast: more) {
+
+  .surface-adaptive,
+  .glass-card,
+  .glass-card-static,
+  .glass-card-interactive {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--bg-pure);
+    border: 1px solid var(--text-subtle);
+  }
+}
+
+/* ========================================
    Utility Classes
    ======================================== */
 

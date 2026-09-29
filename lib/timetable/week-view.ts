@@ -2,12 +2,13 @@ import {
     GRID_END_HOUR,
     GRID_SLOT_MINUTES,
     GRID_START_HOUR,
+    IST_OFFSET_MINUTES,
     TEACHING_WEEKDAYS,
     WEEKDAY_FULL_LABELS,
     WEEKDAY_LABELS,
 } from './constants';
 import { effectiveWindow, firstOccurrenceDate } from './occurrences';
-import { addDays, isLocalDate, timeToMinutes, weekdayOf } from './time';
+import { addDays, isLocalDate, pad2, timeToMinutes, weekdayOf } from './time';
 import type { CourseDraft, CourseKind, LocalDate, LocalTime, StoredCourse, Weekday } from './types';
 
 /**
@@ -317,4 +318,133 @@ export function inertCourses(courses: readonly StoredCourse[]): StoredCourse[] {
 /** Courses whose times fall outside the drawn grid; listed under the grid instead of vanishing. */
 export function outsideGridCourses(courses: readonly StoredCourse[]): StoredCourse[] {
     return courses.filter((course) => slotIndexOf(course.start) === null);
+}
+
+/**
+ * A cell placed in a day column: which grid row it starts on, how many rows it
+ * covers, and how wide it is. Two classes that genuinely overlap share the
+ * column instead of painting over each other, which is what makes a misread
+ * timetable visible rather than invisible.
+ */
+export interface PlacedCell {
+    cell: WeekCell;
+    startSlot: number;
+    spanSlots: number;
+    /** 0-based lane within the cluster. */
+    lane: number;
+    /** Lanes in this cluster; the cell gets `1 / lanes` of the column width. */
+    lanes: number;
+}
+
+interface TimedCell {
+    cell: WeekCell;
+    startSlot: number;
+    endSlot: number;
+    lane: number;
+}
+
+/** Cells that cannot be plotted (no readable start) are returned separately. */
+export function placeCellsInColumn(cells: readonly WeekCell[]): { placed: PlacedCell[]; unplotted: WeekCell[] } {
+    const timed: TimedCell[] = [];
+    const unplotted: WeekCell[] = [];
+
+    for (const cell of cells) {
+        const slot = slotIndexOf(cell.start);
+        if (slot === null) {
+            unplotted.push(cell);
+            continue;
+        }
+        const minutes = timeToMinutes(cell.start);
+        const endMinutes = timeToMinutes(cell.end);
+        const span = minutes !== null && endMinutes !== null && endMinutes > minutes
+            ? Math.ceil((endMinutes - minutes) / GRID_SLOT_MINUTES)
+            : 1;
+        timed.push({ cell, startSlot: slot, endSlot: slot + Math.max(1, span), lane: 0 });
+    }
+
+    timed.sort((a, b) => (a.startSlot - b.startSlot) || (a.endSlot - b.endSlot));
+
+    const placed: PlacedCell[] = [];
+    let cluster: TimedCell[] = [];
+    let clusterEnd = -1;
+
+    const flush = () => {
+        if (cluster.length === 0) return;
+        const lanes = Math.max(...cluster.map((item) => item.lane)) + 1;
+        for (const item of cluster) {
+            placed.push({
+                cell: item.cell,
+                startSlot: item.startSlot,
+                spanSlots: Math.max(1, Math.min(item.endSlot, SLOT_COUNT) - item.startSlot),
+                lane: item.lane,
+                lanes,
+            });
+        }
+        cluster = [];
+    };
+
+    for (const item of timed) {
+        if (cluster.length > 0 && item.startSlot >= clusterEnd) flush();
+        const busy = new Set(cluster.filter((c) => c.endSlot > item.startSlot).map((c) => c.lane));
+        let lane = 0;
+        while (busy.has(lane)) lane += 1;
+        item.lane = lane;
+        cluster.push(item);
+        clusterEnd = Math.max(clusterEnd, item.endSlot);
+    }
+    flush();
+
+    return { placed, unplotted };
+}
+
+/** Total class minutes per weekday, for the "busiest day" line under the grid. */
+export function minutesByWeekday(courses: readonly StoredCourse[]): Record<Weekday, number> {
+    const totals = {} as Record<Weekday, number>;
+    for (let day = 0 as Weekday; day < DAYS_IN_WEEK; day = (day + 1) as Weekday) totals[day] = 0;
+    for (const course of courses) {
+        const start = timeToMinutes(course.start);
+        const end = timeToMinutes(course.end);
+        if (start === null || end === null || end <= start) continue;
+        for (const day of course.weekdays) totals[day] += end - start;
+    }
+    return totals;
+}
+
+const MONTH_ABBREVIATIONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+
+/**
+ * The campus date and wall-clock time, from an injected epoch.
+ *
+ * Computed on the server and passed down, because a client component that reads
+ * its own clock renders one thing on the server and another on hydration — and a
+ * student in a different timezone would see "today" move under them.
+ */
+export function campusClock(nowMs: number = Date.now()): { date: LocalDate; time: LocalTime } {
+    const shifted = new Date(nowMs + IST_OFFSET_MINUTES * 60_000);
+    return {
+        date: `${shifted.getUTCFullYear()}-${pad2(shifted.getUTCMonth() + 1)}-${pad2(shifted.getUTCDate())}`,
+        time: `${pad2(shifted.getUTCHours())}:${pad2(shifted.getUTCMinutes())}`,
+    };
+}
+
+/**
+ * `"28 Sep"` from `"YYYY-MM-DD"`.
+ *
+ * Deliberately not `toLocaleDateString`: the displayed day must not depend on the
+ * runtime locale or the host timezone, and a Sunday-anchored ISO string is already
+ * the day the student means.
+ */
+export function formatDayShort(date: LocalDate): string {
+    const parts = date.split('-');
+    if (parts.length !== 3) return date;
+    const month = Number(parts[1]) - 1;
+    return `${Number(parts[2])} ${MONTH_ABBREVIATIONS[month] ?? parts[1]}`;
+}
+
+/** `"28 Sep – 4 Oct 2026"`, the label above the week grid. */
+export function formatWeekRange(weekStartSunday: LocalDate): string {
+    const end = addDays(weekStartSunday, DAYS_IN_WEEK - 1);
+    const sameMonth = weekStartSunday.slice(0, 7) === end.slice(0, 7);
+    const left = sameMonth ? `${Number(weekStartSunday.slice(8))} ${MONTH_ABBREVIATIONS[Number(weekStartSunday.slice(5, 7)) - 1]}` : formatDayShort(weekStartSunday);
+    return `${left} – ${formatDayShort(end)} ${end.slice(0, 4)}`;
 }

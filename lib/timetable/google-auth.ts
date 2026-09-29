@@ -237,6 +237,18 @@ export function tokenRefreshBody(input: { refreshToken: string; clientId: string
 }
 
 /**
+ * Is a value from the query string even shaped like our `state`?
+ *
+ * The callback checks this before it touches the database: a state that cannot be
+ * ours is rejected without spending a redeem, and without telling the caller
+ * anything about what we do store. We keep only the hash of `state`, so the real
+ * mismatch check is the single-use redeem — this is the cheap front door.
+ */
+export function stateLooksWellFormed(state: string | null): state is string {
+    return typeof state === 'string' && /^[0-9a-f]{32,}$/i.test(state);
+}
+
+/**
  * Where the callback is allowed to send the student back to.
  *
  * A request-supplied return path is an open redirect waiting to happen — Google

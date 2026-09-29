@@ -63,6 +63,41 @@ function allMigrations(): Array<[string, string]> {
         .map((file) => [file, readFileSync(resolve(MIGRATIONS_DIR, file), "utf8")] as [string, string]);
 }
 
+/**
+ * The single approved exception to "01xx must not alter a core table".
+ *
+ * The routing brief the owner wrote requires `alter table reports add column if
+ * not exists venue text`: complaints are routed by category AND venue, and the
+ * venue a reporter types is collected by the submit modal and then thrown away,
+ * so the value has to land in `reports` rather than be bolted on beside it. This
+ * is the reversal of an earlier "one officer, no routing" decision, so it is
+ * recorded here rather than silently relaxed.
+ *
+ * How narrow it is: one additive nullable column, one statement, only in the
+ * 0110-0119 routing block. `never alters a table owned by the fixes branch`
+ * still sees every other `alter table` on these four tables, and
+ * `keeps the one approved alter to exactly the statement it approves` pins this
+ * one down so the exception cannot be widened by editing the statement in SQL.
+ */
+const APPROVED_ALTERS: ReadonlyArray<{
+    file: RegExp;
+    statement: RegExp;
+}> = [
+    {
+        file: /^011[0-9]/,
+        statement: /alter\s+table\s+reports\s+add\s+column\s+if\s+not\s+exists\s+venue\s+text\s*;/i,
+    },
+];
+
+function stripApprovedAlters(name: string, body: string): string {
+    let stripped = body;
+    for (const approved of APPROVED_ALTERS) {
+        if (!approved.file.test(name)) continue;
+        stripped = stripped.replace(approved.statement, "/* approved: reports.venue add */");
+    }
+    return stripped;
+}
+
 /** Extract the select list of a `create or replace view <name> ... select ...` block. */
 function viewSelectList(body: string, viewName: string): string {
     const start = body.indexOf(`view public.${viewName}`);
@@ -137,13 +172,33 @@ describe("migration set", () => {
         // A trigger on reports is fine; an `alter table reports` is not.
         for (const [name, source] of allMigrations()) {
             if (!/^01\d\d/.test(name)) continue;
-            const body = sqlOnly(source).toLowerCase();
+            const body = stripApprovedAlters(name, sqlOnly(source)).toLowerCase();
 
             for (const table of ["reports", "users", "comments", "report_updates"]) {
                 const pattern = new RegExp(`alter\\s+table\\s+(if\\s+exists\\s+)?(public\\.)?${table}\\b`);
                 expect(body, `${name} must not alter table ${table}`).not.toMatch(pattern);
             }
         }
+    });
+
+    it("keeps the one approved alter to exactly the statement it approves", () => {
+        // The exception above must not become a hole: the only text it removes is
+        // the venue column add, it may only appear in a routing-block file, and a
+        // second `alter table reports` in the same file still fails the test above.
+        const [, routingSource] = (() => {
+            const found = allMigrations().find(([name]) => APPROVED_ALTERS.some((a) => a.file.test(name)));
+            return found ?? ["", ""];
+        })();
+
+        if (!routingSource) return; // no routing block applied yet: nothing to pin
+
+        const venueAdds = sqlOnly(routingSource).match(
+            /alter\s+table\s+(if\s+exists\s+)?(public\.)?reports\b[^;]*;/gi
+        );
+        expect(venueAdds ?? [], "the routing block must add exactly one column to reports").toHaveLength(1);
+        expect((venueAdds ?? [])[0]).toMatch(
+            /^alter table reports add column if not exists venue text;$/i
+        );
     });
 
     it("drops every policy before it creates one", () => {

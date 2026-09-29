@@ -27,14 +27,24 @@ const policyNames = (sql: string, verb: 'create' | 'drop') => {
  * policy is semantically correct — supabase/verify_fixes.sql covers the live database.
  */
 describe('fixes migrations 0001-0011', () => {
-    it('ships every file in the owned range and none outside it', () => {
+    it('ships every file in the owned range and leaves no number undeclared', () => {
         const prefixes = files.map((f) => f.slice(0, 4));
         for (const owned of OWNED_RANGE) {
             expect(prefixes, `missing ${owned}`).toContain(owned);
         }
-        // Worker 2 owns 0100-0199; their files must not appear in this branch.
-        const strays = prefixes.filter((p) => p.startsWith('01') && !OWNED_RANGE.includes(p));
-        expect(strays).toEqual([]);
+        // The branches are merged, so 0100-0199 legitimately exists too. What still has to
+        // hold is that no file lands in an undeclared gap: 0001-0011 is the schema layer,
+        // 0100-0199 is the feature modules, 20240131_ is superseded legacy. A number in the
+        // 0012-0099 space has no owner and no apply order, which is how a hand-pasted
+        // migration gets missed.
+        for (const f of files) {
+            const prefix = f.slice(0, 4);
+            const declared =
+                OWNED_RANGE.includes(prefix) ||
+                /^01\d\d$/.test(prefix) ||
+                f.startsWith('20240131');
+            expect(declared, `${f} is in no declared migration block`).toBe(true);
+        }
     });
 
     it('wraps each file in a single transaction', () => {

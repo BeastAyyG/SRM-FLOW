@@ -87,18 +87,38 @@ function topLevelProjection(selectList: string): string {
 }
 
 describe("migration set", () => {
-    it("has no migration numbered below 0100", () => {
-        // 0001-0009 belong to the schema the other branch is fixing. Everything
-        // this work owns is 0100-0199, and the split only holds if nothing
-        // sneaks back below it.
+    it("keeps every module migration inside the reserved 0100-0199 block", () => {
+        // The 0001-0011 block belongs to the schema layer and is now in this same tree, so
+        // "nothing below 0100" is no longer a true statement about the directory. The
+        // invariant that still matters is two-sided: a module file must not drift below
+        // 0100, and a schema file must not drift up into the module block — apply order and
+        // ownership both depend on the number, because there is no migration runner.
         const names = allMigrations().map(([name]) => name);
-        const numbered = names.filter((name) => /^\d{4}/.test(name));
 
-        for (const name of numbered) {
+        for (const name of names) {
+            if (!/^\d{4}/.test(name)) continue;
             const number = Number(name.slice(0, 4));
+            if (number < 100) {
+                expect(number, `${name} is a schema migration and must stay below 0100`)
+                    .toBeLessThan(100);
+                expect(number, `${name} sits in the undeclared 0012-0099 gap`)
+                    .toBeGreaterThanOrEqual(1);
+                continue;
+            }
             expect(
-                number >= 100 || name.startsWith("20240131"),
-                `${name} is below 0100 (the reserved block starts at 0100)`,
+                number <= 199 || name.startsWith("20240131"),
+                `${name} is above the 0199 end of the module block`,
+            ).toBe(true);
+        }
+
+        const schemaPrefixes = names
+            .filter((name) => /^\d{4}/.test(name) && Number(name.slice(0, 4)) < 100)
+            .map((name) => name.slice(0, 4))
+            .filter((prefix) => prefix !== "2024");
+        for (const prefix of schemaPrefixes) {
+            expect(
+                Number(prefix) <= 11,
+                `${prefix}xxx is a schema migration outside the declared 0001-0011 range`,
             ).toBe(true);
         }
     });

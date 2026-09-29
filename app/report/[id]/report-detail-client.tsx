@@ -12,6 +12,10 @@ import { addCommentAction, type Comment } from "@/app/actions/comments";
 interface ReportDetailClientProps {
     report: Report;
     initialComments: Comment[];
+    /** Demo mode has no database to post to, so the thread becomes read-only. */
+    mode?: "live" | "demo";
+    /** Pre-read official updates — supplied in demo mode instead of fetching. */
+    initialUpdates?: ReportUpdate[];
 }
 
 import { getPublicReportUpdates } from "@/app/actions/get-updates";
@@ -19,20 +23,31 @@ import type { ReportUpdate } from "@/lib/types";
 import { useEffect } from "react";
 import { ShieldCheck } from "lucide-react";
 
-function OfficialUpdatesTimeline({ reportId }: { reportId: string }) {
-    const [updates, setUpdates] = useState<ReportUpdate[]>([]);
-    const [loading, setLoading] = useState(true);
+function OfficialUpdatesTimeline({
+    reportId,
+    initialUpdates,
+}: {
+    reportId: string;
+    initialUpdates?: ReportUpdate[];
+}) {
+    // A pre-read timeline (demo mode) needs no fetch, and fetching would ask a database that
+    // is not there. Both cases therefore start from the value they already have.
+    const preloaded = initialUpdates !== undefined;
+    const [updates, setPreloadedUpdates] = useState<ReportUpdate[]>(initialUpdates ?? []);
+    const [loading, setLoading] = useState(!preloaded);
 
     useEffect(() => {
+        if (preloaded) return;
+
         const fetchUpdates = async () => {
             const res = await getPublicReportUpdates(reportId);
             if (res.ok) {
-                setUpdates(res.data);
+                setPreloadedUpdates(res.data);
             }
             setLoading(false);
         };
         fetchUpdates();
-    }, [reportId]);
+    }, [reportId, preloaded]);
 
     if (loading) return <div className="animate-pulse h-20 bg-neutral-100 rounded-2xl mb-6"></div>;
     if (updates.length === 0) return null; // Hide if no updates
@@ -95,7 +110,12 @@ function OfficialUpdatesTimeline({ reportId }: { reportId: string }) {
     );
 }
 
-export default function ReportDetailClient({ report, initialComments }: ReportDetailClientProps) {
+export default function ReportDetailClient({
+    report,
+    initialComments,
+    mode = "live",
+    initialUpdates,
+}: ReportDetailClientProps) {
     const router = useRouter(); // ... rest of the component
     const { user, loading: authLoading } = useAuth();
     const [comments, setComments] = useState<Comment[]>(initialComments);
@@ -202,7 +222,7 @@ export default function ReportDetailClient({ report, initialComments }: ReportDe
                 </div>
 
                 {/* Official Response Timeline - NEW SECTION */}
-                <OfficialUpdatesTimeline reportId={report.id} />
+                <OfficialUpdatesTimeline reportId={report.id} initialUpdates={initialUpdates} />
 
                 {/* Comments Section */}
                 <div className="bg-white dark:bg-neutral-900 rounded-2xl p-5 shadow-sm border border-neutral-100 dark:border-neutral-800">
@@ -243,7 +263,12 @@ export default function ReportDetailClient({ report, initialComments }: ReportDe
                             </p>
                         )}
 
-                        {!authLoading && !user ? (
+                        {mode === "demo" ? (
+                            <p className="text-center text-sm text-neutral-500 py-2">
+                                Comments need the live database, so this thread is read-only in
+                                the demo.
+                            </p>
+                        ) : !authLoading && !user ? (
                             <div className="text-center py-2">
                                 <p className="text-neutral-500 text-sm mb-3">
                                     Sign in to comment — your name comes from your profile, so a

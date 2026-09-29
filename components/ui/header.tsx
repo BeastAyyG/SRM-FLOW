@@ -4,10 +4,15 @@ import Link from "next/link";
 import { useTheme } from "@/lib/theme-context";
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n";
-import { Sun, Moon, LogIn, Shield, BarChart3, Menu, Globe, Zap, User, X } from "lucide-react";
+import { Sun, Moon, LogIn, Shield, BarChart3, Menu, Globe, Zap, User, X, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 // import { cn } from "@/lib/utils";
 import { NotificationsDropdown } from "@/components/ui/notifications-dropdown";
+
+// Separate app, linked rather than ported: campus buying, selling and renting live there.
+const EXTERNAL_APPS = [
+    { href: "https://swap-society.vercel.app", label: "Campus Swap", icon: ShoppingBag },
+];
 
 export function Header() {
     const { theme, toggleTheme } = useTheme();
@@ -53,6 +58,18 @@ export function Header() {
                                 {link.icon && <link.icon className="w-4 h-4" aria-hidden="true" />}
                                 {link.label}
                             </Link>
+                        ))}
+                        {EXTERNAL_APPS.map(app => (
+                            <a
+                                key={app.href}
+                                href={app.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn-ghost text-sm"
+                            >
+                                <app.icon className="w-4 h-4" aria-hidden="true" />
+                                {app.label}
+                            </a>
                         ))}
                     </div>
 
@@ -141,6 +158,20 @@ export function Header() {
                                 {link.icon && <link.icon className="w-4 h-4" aria-hidden="true" />}
                                 {link.label}
                             </Link>
+                        ))}
+                        {EXTERNAL_APPS.map(app => (
+                            <a
+                                key={app.href}
+                                href={app.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition-colors"
+                                onClick={() => setMenuOpen(false)}
+                                role="menuitem"
+                            >
+                                <app.icon className="w-4 h-4" aria-hidden="true" />
+                                {app.label}
+                            </a>
                         ))}
                     </div>
                 )}

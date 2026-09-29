@@ -17,7 +17,7 @@ export default function NearbyReportsPage() {
     const loadReports = async (lat: number, lng: number) => {
         setLoading(true);
         const res = await getNearbyReportsForOfficer(lat, lng, 5); // 5km default
-        if (res.success && res.data) {
+        if (res.ok) {
             setReports(res.data);
         }
         setLoading(false);
@@ -49,7 +49,7 @@ export default function NearbyReportsPage() {
         e.stopPropagation();
 
         const res = await claimReport(id);
-        if (res.success) {
+        if (res.ok) {
             alert("Report claimed successfully");
             router.push(`/officer`);
         } else {
@@ -141,7 +141,7 @@ export default function NearbyReportsPage() {
 
                             <div className="grid grid-cols-2 gap-2 mt-auto">
                                 <Link
-                                    href={`/reports/${report.id}`}
+                                    href={`/officer/reports/${report.id}`}
                                     className="px-3 py-2 bg-slate-950 hover:bg-slate-900 text-slate-300 text-xs font-medium rounded text-center border border-slate-800 transition-colors"
                                 >
                                     View Details

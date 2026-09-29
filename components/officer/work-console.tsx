@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { postUpdate } from "@/app/actions/officer";
+import { uploadEvidenceFile } from "@/app/actions/upload-evidence";
 import { ReportUpdateType } from "@/lib/types";
 import { Camera, Send, Loader2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -15,25 +16,37 @@ export default function WorkConsole({ reportId }: { reportId: string }) {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!description) return;
+        if (!description.trim()) return;
+
+        // The whole product is "work done, final photo posted, then closed". This guard is
+        // UX only — postUpdate enforces the same rule server-side, because a client check
+        // can be bypassed by calling the action directly.
+        if (type === 'resolution' && !file) {
+            alert("A resolution photo is required to close this report.");
+            return;
+        }
 
         setLoading(true);
 
-        // Upload image logic placeholder as before
-        let imageUrl = undefined;
+        let imageUrl: string | undefined = undefined;
         if (file) {
-            // imageUrl = await uploadFile(file);
+            const upload = await uploadEvidenceFile(reportId, file);
+            if (!upload.ok) {
+                alert(upload.error || "Photo upload failed. The ticket was not closed.");
+                setLoading(false);
+                return;
+            }
+            imageUrl = upload.data;
         }
 
         const res = await postUpdate(reportId, type, description, imageUrl);
 
-        if (res.success) {
+        if (res.ok) {
             alert("Update posted successfully");
             setDescription("");
             setFile(null);
             router.refresh();
         } else {
-            // eslint-disable-next-line no-alert
             alert(res.error || "Failed to post update");
         }
         setLoading(false);
@@ -116,7 +129,7 @@ export default function WorkConsole({ reportId }: { reportId: string }) {
 
                 <button
                     type="submit"
-                    disabled={loading || !description}
+                    disabled={loading || !description.trim() || (type === 'resolution' && !file)}
                     className="w-full py-3 bg-red-700 hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold rounded flex items-center justify-center gap-2 uppercase tracking-wide transition-colors"
                 >
                     {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}

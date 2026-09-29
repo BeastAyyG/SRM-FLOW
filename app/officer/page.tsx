@@ -13,7 +13,7 @@ export default function OfficerDashboard() {
 
     const loadAssignments = async () => {
         const res = await getMyAssignments();
-        if (res.success && res.data) {
+        if (res.ok) {
             setAssignments(res.data);
         }
         setLoading(false);

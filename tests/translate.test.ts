@@ -1,20 +1,29 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { describe, it, expect, vi } from 'vitest';
-import { translateAction } from '../app/actions/translate';
-
-// Mock the GoogleGenerativeAI
-const mockGenerateContent = vi.fn();
-// Create a fake chain of properties/methods to match usage:
-//   model.generateContent() -> result.response.text()
-const mockGetGenerativeModel = vi.fn(() => ({
-    generateContent: mockGenerateContent
-}));
+// `vi.mock` factories are hoisted above the imports, so anything they close
+// over has to be created inside the factory (or via `vi.hoisted`) - referring
+// to a top-level const throws "Cannot access ... before initialization".
+const { mockGenerateContent, mockGetGenerativeModel } = vi.hoisted(() => {
+    const generateContent = vi.fn();
+    return {
+        mockGenerateContent: generateContent,
+        // Fake the property chain the action walks:
+        //   model.generateContent() -> result.response.text()
+        mockGetGenerativeModel: vi.fn(() => ({ generateContent })),
+    };
+});
 
 vi.mock('@google/generative-ai', () => ({
     GoogleGenerativeAI: vi.fn(() => ({
         getGenerativeModel: mockGetGenerativeModel
     }))
 }));
+
+import { translateAction } from '../app/actions/translate';
+
+beforeEach(() => {
+    mockGenerateContent.mockReset();
+});
 
 describe('translateAction', () => {
     it('returns empty string for empty input', async () => {

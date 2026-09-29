@@ -4,6 +4,7 @@ import "./globals.css";
 import { Providers } from "./providers";
 
 import { Header } from "@/components/ui/header";
+import DemoBar from "@/components/demo/demo-bar";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -72,6 +73,7 @@ export default function RootLayout({
             <main className="flex-1">
               {children}
             </main>
+            <DemoBar />
           </div>
         </Providers>
       </body>

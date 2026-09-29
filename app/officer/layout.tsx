@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import Link from "next/link";
-import { ShieldAlert, Map, ListTodo, LogOut } from "lucide-react";
+import { ShieldAlert, Map, ListTodo, Inbox, LogOut } from "lucide-react";
 
 export default function OfficerLayout({ children }: { children: ReactNode }) {
     return (
@@ -31,6 +31,10 @@ export default function OfficerLayout({ children }: { children: ReactNode }) {
                             <Map className="h-4 w-4" />
                             Nearby Reports
                         </Link>
+                        <Link href="/officer/queue" className="flex items-center gap-2 hover:text-red-400 transition-colors">
+                            <Inbox className="h-4 w-4" />
+                            Queue
+                        </Link>
                     </nav>
 
                     <div className="flex items-center gap-4">
@@ -49,6 +53,10 @@ export default function OfficerLayout({ children }: { children: ReactNode }) {
                 <Link href="/officer/nearby" className="flex flex-col items-center gap-1 text-slate-400 hover:text-white">
                     <Map className="h-5 w-5" />
                     <span className="text-[10px] uppercase">Map</span>
+                </Link>
+                <Link href="/officer/queue" className="flex flex-col items-center gap-1 text-slate-400 hover:text-white">
+                    <Inbox className="h-5 w-5" />
+                    <span className="text-[10px] uppercase">Queue</span>
                 </Link>
                 <Link href="/profile" className="flex flex-col items-center gap-1 text-slate-400 hover:text-white">
                     <LogOut className="h-5 w-5" />

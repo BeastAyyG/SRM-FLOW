@@ -10,7 +10,9 @@
 
 import {
     ITEM_TYPE_LABELS,
+    type CautionHold,
     type HandoverView,
+    type HoldState,
     type ItemKind,
     type ItemStatus,
     type ItemTypeSlug,
@@ -147,6 +149,94 @@ export const HANDOVER_STEPS = [
     { key: "finder", label: "They confirmed they handed it over" },
     { key: "owner", label: "You confirmed you received it" },
 ] as const;
+
+/* -------------------------------------------------------------------------- */
+/* Caution money wording. Kept in this file for the same reason every other     */
+/* Lost & Found string is: one home for the words, so a test can read them and  */
+/* no component can invent its own. The SENTENCES ABOUT AMOUNTS live in         */
+/* caution-policy.ts, next to the numbers they quote; these are the LABELS.     */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The item a hold was taken against, named.
+ *
+ * Same composition rules as composeItemTitle(), so a wallet row and a browse card
+ * describe the same object in the same words, and the fallback is a phrase rather
+ * than a blank: a hold whose item has been deleted is still somebody's money and
+ * must still say what it was for.
+ */
+export function holdItemTitle(hold: Pick<CautionHold, "itemType" | "itemColor" | "itemBrand">, itemStillExists: boolean): string {
+    if (!itemStillExists) return "a listing that has since been removed";
+
+    const parts = [hold.itemColor?.trim(), hold.itemBrand?.trim(), hold.itemType?.trim()].filter(
+        (part): part is string => Boolean(part),
+    );
+    if (parts.length > 0) return parts.join(" ");
+
+    return "an item on the board";
+}
+
+/**
+ * What a hold's state is called.
+ *
+ * "Refunded" is deliberately avoided in favour of "Returned": refund is the word
+ * for money coming back from a sale, and nothing here was a sale. A claimant
+ * reading "refunded" against a system that took no payment would be invited to
+ * expect a bank transaction that will never arrive.
+ */
+export function holdStateLabel(state: HoldState): string {
+    switch (state) {
+        case "held":
+            return "Held";
+        case "released":
+            return "Returned";
+        case "refunded":
+            return "Returned";
+        case "forfeited":
+            return "Forfeited";
+    }
+}
+
+/**
+ * How a hold's state is coloured.
+ *
+ * 'released' and 'refunded' share a tone because they are the same fact about the
+ * money — it came back — arrived at by two different routes, and the route is
+ * already stated in the sentence beneath. 'held' is the warning colour because it
+ * is genuinely still at risk, not because anything has gone wrong.
+ */
+export function holdStateTone(state: HoldState): "neutral" | "info" | "success" | "warning" {
+    switch (state) {
+        case "held":
+            return "warning";
+        case "released":
+        case "refunded":
+            return "success";
+        case "forfeited":
+            return "neutral";
+    }
+}
+
+/**
+ * One line under the badge: what happened to the credit, in the reader's terms.
+ *
+ * Every branch names the cause, because the question a money screen has to answer
+ * is "why is this number what it is", and a state label alone is a word without a
+ * reason.
+ */
+export function holdStateDetail(state: HoldState): string {
+    switch (state) {
+        case "held":
+            return "Still held against your claim. It comes back when the handover is confirmed by both sides, or if you withdraw before it happens.";
+        case "released":
+            return "Returned to you because the finder confirmed they handed it over and you confirmed you received it.";
+        case "refunded":
+            return "Returned to you because you withdrew the claim before the handover was confirmed.";
+        case "forfeited":
+            return "Kept, because an officer decided this claim was not yours. The reason is written below.";
+    }
+}
+
 
 /**
  * "2 days ago". Deliberately coarse: exact timestamps on a lost-and-found

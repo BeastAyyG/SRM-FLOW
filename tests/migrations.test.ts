@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 
 const MIGRATIONS_DIR = join(process.cwd(), 'supabase', 'migrations');
-const OWNED_RANGE = ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010'];
+const OWNED_RANGE = ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011'];
 
 const files = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql'));
 // Only this branch's files: 20240131_officer_schema.sql is superseded legacy, has no
@@ -26,7 +26,7 @@ const policyNames = (sql: string, verb: 'create' | 'drop') => {
  * not leaking. That proves a policy exists and is not permissive; it cannot prove a
  * policy is semantically correct — supabase/verify_fixes.sql covers the live database.
  */
-describe('fixes migrations 0001-0009', () => {
+describe('fixes migrations 0001-0011', () => {
     it('ships every file in the owned range and none outside it', () => {
         const prefixes = files.map((f) => f.slice(0, 4));
         for (const owned of OWNED_RANGE) {
@@ -94,6 +94,24 @@ describe('fixes migrations 0001-0009', () => {
     it('F5: an anonymous reporter cannot file under someone else\'s id', () => {
         const sql = read('0006_reports_write_policies.sql');
         expect(sql).toMatch(/with check \(\s*user_id is null or user_id = auth\.uid\(\)\s*\)/i);
+    });
+
+    it('F2: a vote is per user, authenticated, and cannot be counted twice', () => {
+        const sql = read('0011_per_user_upvotes.sql');
+        // The dedupe key.
+        expect(sql).toMatch(/create table if not exists report_upvotes/i);
+        expect(sql).toMatch(/primary key \(report_id, user_id\)/i);
+        expect(sql).toMatch(/on conflict \(report_id, user_id\) do nothing/i);
+        // Only a new row may move the counter.
+        expect(sql).toMatch(/get diagnostics v_rows = row_count/i);
+        expect(sql).toMatch(/if v_rows > 0 then[\s\S]*?upvotes = coalesce\(upvotes, 0\) \+ 1/i);
+        // 0006 granted the counter to anon; F2 takes that back.
+        expect(sql).toMatch(/revoke all on function public\.upvote_report\(uuid\) from anon/i);
+        expect(sql).toMatch(/grant execute on function public\.upvote_report\(uuid\) to authenticated/i);
+        expect(sql).toMatch(/raise exception 'authentication required/i);
+        // Writes go through the definer function only, so no client INSERT policy exists.
+        expect(sql).not.toMatch(/create policy[\s\S]*?for insert/i);
+        expect(sql).toMatch(/revoke all on public\.report_upvotes from authenticated|revoke all on public\.report_upvotes from public/i);
     });
 
     it('F1: a comment may only be inserted as its own author, and removed by author or officer', () => {

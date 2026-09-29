@@ -71,7 +71,9 @@ grant execute on function public.upvote_report(uuid) to anon, authenticated;
 
 commit;
 
--- Accepted trade-off, stated rather than hidden: there is no per-user dedupe, so the
--- counter is still inflatable by a determined visitor. That is strictly better than the
--- previous state, where the same anonymous freedom extended to closing complaints. A
--- dedupe needs a vote table keyed on a stable user id, which is Worker 2's cycle-2 scope.
+-- Accepted trade-off, stated rather than hidden: there is no per-user dedupe here, so the
+-- counter as defined in this file is inflatable by a determined visitor. That is strictly
+-- better than the previous state, where the same anonymous freedom extended to closing
+-- complaints. The dedupe is 0011's job: it records one row per (report_id, user_id), drops
+-- the anon EXECUTE grant below, and redefines upvote_report() to be idempotent per user.
+-- Applying 0006 without 0011 leaves this file's looser grant in place.

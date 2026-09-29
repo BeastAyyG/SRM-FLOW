@@ -1,4 +1,4 @@
-# Applying the fixes migrations (0001–0009)
+# Applying the fixes migrations (0001–0011)
 
 There is no migration runner in this repo: there is no `supabase` dependency, no
 `config.toml`, and `supabase_schema.sql:1` says "Run this in your Supabase SQL Editor".
@@ -20,6 +20,8 @@ because the originals used bare `create policy` and could not be re-run at all.
 | `0007_comments_policies.sql` | author-checked comment inserts, delete rights | **F1** |
 | `0008_updates_visibility.sql` | hides `type='note'` from non-officers, adds the missing assignments UPDATE policy | **F12** |
 | `0009_storage_policies.sql` | replaces anon update/delete on `report-images` with officer-scoped ones | storage hole |
+| `0010_public_updates_view.sql` | `report_updates_public` view: note-filtered, resolves officer names | **F12** |
+| `0011_per_user_upvotes.sql` | `report_upvotes`, and `upvote_report()` made authenticated and idempotent per user | **F2** |
 
 ## Order matters
 

@@ -1,6 +1,6 @@
 -- supabase/verify_fixes.sql — read-only state assertions
 --
--- Run this after applying supabase/migrations/0001-0009, and again after any later schema
+-- Run this after applying supabase/migrations/0001-0011, and again after any later schema
 -- change. This repo has no migration runner, so this is the mechanism that turns "I think I
 -- applied it" into an observable answer. It reads nothing but catalog and row counts.
 --
@@ -107,5 +107,30 @@ union all
 select '12 reports still insertable by anon',
        has_table_privilege('anon', 'public.reports', 'INSERT'),
        'anon INSERT privilege on public.reports'
+
+union all
+-- 13. F2: a vote is recorded per user, so it cannot be counted twice.
+select '13 report_upvotes is keyed on (report_id, user_id)',
+       count(*) = 2,
+       coalesce(string_agg(a.attname, ', ' order by k.ordinality), 'NONE - upvotes are not deduped')
+from pg_constraint c
+join pg_class cl on cl.oid = c.conrelid
+join unnest(c.conkey) with ordinality k(ordinality, attnum) on true
+join pg_attribute a on a.attrelid = cl.oid and a.attnum = k.attnum
+where c.contype = 'p' and cl.relname = 'report_upvotes'
+
+union all
+-- 14. F2: voting is no longer reachable without a session.
+select '14 anon cannot call upvote_report',
+       not has_function_privilege('anon', 'public.upvote_report(uuid)', 'EXECUTE'),
+       'EXECUTE privilege held by anon'
+
+union all
+-- 15. F2: the only way into report_upvotes is the definer function.
+select '15 report_upvotes has no client INSERT policy',
+       count(*) = 0,
+       coalesce(string_agg(policyname, ' | '), 'none')
+from pg_policies
+where schemaname = 'public' and tablename = 'report_upvotes' and cmd = 'INSERT'
 
 order by 1;

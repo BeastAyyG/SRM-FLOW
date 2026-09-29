@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 import {
     CAMPUS_CATEGORIES,
@@ -149,5 +151,74 @@ describe("the demo data points at the taxonomy", () => {
         for (const report of reports) {
             expect(CAMPUS_CATEGORIES).toContain(report.category);
         }
+    });
+});
+
+describe("the filing path points at the taxonomy", () => {
+    /**
+     * Source-text assertions, not imports. `components/feed/new-report-modal.tsx` renders
+     * server actions that reach Supabase and Gemini, and a unit test must not import either —
+     * so what is proved here is narrower but exactly on point: neither file has re-grown its
+     * own private list of categories, and the AI's JSON contract survived the rewrite.
+     *
+     * The civic names are checked as quoted tokens, because a category name only does damage
+     * when a list or a prompt offers it as a category.
+     */
+    const source = (rel: string) => readFileSync(resolve(__dirname, "..", rel), "utf8");
+    const quotedCivic = CIVIC_LEFTOVERS.map((c) => `"${c}"`);
+
+    /**
+     * Line comments are stripped before the civic check, because prose is allowed to name the
+     * categories it is removing and code is not. Block comments are left alone on purpose —
+     * stripping them with a regex would eat the `/*` inside `accept="image/*"`.
+     */
+    const codeOnly = (src: string) =>
+        src
+            .split("\n")
+            .map((line) => {
+                const at = line.indexOf("//");
+                return at === -1 ? line : line.slice(0, at);
+            })
+            .join("\n");
+
+    it("the report picker renders CAMPUS_CATEGORIES instead of its own array", () => {
+        const modal = source("components/feed/new-report-modal.tsx");
+        expect(modal).toContain("import { CAMPUS_CATEGORIES } from \"@/lib/campus\"");
+        expect(modal).toContain("CAMPUS_CATEGORIES.map");
+        expect(modal).not.toMatch(/const CATEGORIES\s*=\s*\[/);
+        for (const civic of quotedCivic) expect(codeOnly(modal)).not.toContain(civic);
+    });
+
+    it("the AI prompt classifies against the campus taxonomy by reference", () => {
+        const analyze = source("app/actions/analyze.ts");
+        // By reference, so a category added or renamed here reaches the prompt.
+        expect(analyze).toContain("CAMPUS_CATEGORIES.join");
+        expect(analyze).toContain("EMERGENCY_CATEGORIES.join");
+        for (const civic of quotedCivic) expect(codeOnly(analyze)).not.toContain(civic);
+    });
+
+    it("the AI fallback is a category the taxonomy offers, never a civic name", () => {
+        const analyze = source("app/actions/analyze.ts");
+        expect(analyze).toMatch(/const FALLBACK_CATEGORY: CampusCategory = "Other"/);
+        expect(analyze).toMatch(/category: FALLBACK_CATEGORY/);
+        expect(analyze).not.toMatch(/category:\s*"Pothole"/);
+    });
+
+    it("an off-taxonomy model answer is resolved before it leaves the action", () => {
+        const analyze = source("app/actions/analyze.ts");
+        expect(analyze).toContain("isCampusCategory");
+        expect(analyze).toMatch(/category:\s*toCampusCategory\(data\.category\)/);
+    });
+
+    it("the JSON contract the AnalysisResult cast depends on is intact", () => {
+        // analyze.ts does `data as AnalysisResult`, so these keys and this priority enum are
+        // load-bearing for lib/types.ts and must survive any rewrite of the prompt above them.
+        const analyze = source("app/actions/analyze.ts");
+        for (const key of ['"category"', '"severityScore"', '"description"', '"priority"', '"isEmergency"']) {
+            expect(analyze).toContain(key);
+        }
+        expect(analyze).toContain('"CRITICAL" | "HIGH" | "NORMAL" | "LOW"');
+        expect(analyze).toContain('"severityScore": number (1-10, use 9-10 for CRITICAL emergencies)');
+        expect(analyze).toContain('"isEmergency": boolean (true for severity >= 9)');
     });
 });

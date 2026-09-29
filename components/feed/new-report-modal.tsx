@@ -8,6 +8,7 @@ import { compressImage } from "@/lib/image-utils";
 import { analyzeImageAction } from "@/app/actions/analyze";
 import { submitReportAction } from "@/app/actions/submit-report";
 import { checkDuplicateAction, type DuplicateCheckResult } from "@/app/actions/check-duplicate";
+import { CAMPUS_CATEGORIES } from "@/lib/campus";
 import type { AnalysisResult } from "@/lib/types";
 import { VoiceInput } from "@/components/ui/voice-input";
 import { translateAction } from "@/app/actions/translate";
@@ -126,8 +127,11 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
     };
 
 
-    const CATEGORIES = ["Fire / Explosion", "Gas Leak", "Accident", "Pothole", "Water Issue", "Garbage", "Street Light", "Traffic", "Violence", "Other"];
-
+    // The picker is the taxonomy, not a list this component keeps. The array that used to live
+    // here was city-civic ("Water Issue", "Street Light", "Pothole", "Violence"), so a broken
+    // ceiling fan, hostel water, mess food, Wi-Fi, a projector, a lift or campus paving had no
+    // option to land in and fell through to "Other" — while the AI, the voice input, the
+    // analytics screen and the officer queue each keyed off yet another set of names.
     const handleSkipPhoto = () => {
         setImageFile(null);
         setImagePreview(null);
@@ -182,7 +186,7 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
                                     onClick={handleSkipPhoto}
                                     className="text-sm font-medium text-[var(--brand)] hover:text-red-700 hover:underline px-4 py-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
                                 >
-                                    Report without photo (e.g. Gas Leak, Fire)
+                                    Report without photo (e.g. Gas Leak, Fire, Medical)
                                 </button>
                             </div>
                         </div>
@@ -281,7 +285,7 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
                                             onChange={(e) => setAnalysis({ ...analysis, category: e.target.value })}
                                             className="w-full p-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm font-medium focus:ring-2 focus:ring-[var(--brand)] outline-none"
                                         >
-                                            {CATEGORIES.map(cat => (
+                                            {CAMPUS_CATEGORIES.map(cat => (
                                                 <option key={cat} value={cat}>{cat}</option>
                                             ))}
                                         </select>

@@ -11,6 +11,7 @@ import { checkDuplicateAction, type DuplicateCheckResult } from "@/app/actions/c
 import type { AnalysisResult } from "@/lib/types";
 import { VoiceInput } from "@/components/ui/voice-input";
 import { translateAction } from "@/app/actions/translate";
+import { CAMPUS_LOCATIONS } from "@/lib/campus";
 
 interface NewReportModalProps {
     isOpen: boolean;
@@ -24,6 +25,21 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
     const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [location, setLocation] = useState<{ lat: number, lng: number } | null>(null);
+    /**
+     * Where on campus the complaint is, as the reporter says it.
+     *
+     * This used to be a free-text field whose value was appended to nothing: the
+     * modal collected a typed location, `submit-report.ts` never received it, and
+     * only coordinates reached `reports`. Routing is by category AND venue, so a
+     * discarded venue is not a missing nicety — it is the reason every complaint
+     * falls through to its category's fallback rule. The list is
+     * `CAMPUS_LOCATIONS`, the same list the admin draws rules from, and the action
+     * refuses anything outside it rather than quietly nulling it.
+     *
+     * `""` is a real choice with a stated consequence, not an empty default
+     * pretending to be an answer.
+     */
+    const [venue, setVenue] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [duplicateInfo, setDuplicateInfo] = useState<DuplicateCheckResult | null>(null);
 
@@ -347,6 +363,39 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
                                 />
                             </div>
 
+                            {/* ---------------------------------------------------- venue
+                                A real <label>, a list drawn from the campus's own vocabulary,
+                                and the consequence stated inline rather than discovered later.
+                                Leaving it blank is allowed — the copy says what that means: the
+                                complaint is routed by category alone. Nothing here promises a
+                                "default" that does not exist. */}
+                            <div>
+                                <label
+                                    htmlFor="report-venue"
+                                    className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-subtle)] mb-1"
+                                >
+                                    Where on campus?
+                                </label>
+                                <select
+                                    id="report-venue"
+                                    value={venue}
+                                    onChange={(event) => setVenue(event.target.value)}
+                                    className="input"
+                                >
+                                    <option value="">Not sure — route it by category</option>
+                                    {CAMPUS_LOCATIONS.map((place) => (
+                                        <option key={place} value={place}>
+                                            {place}
+                                        </option>
+                                    ))}
+                                </select>
+                                <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-muted)]">
+                                    {venue
+                                        ? `This goes to whoever is responsible for ${venue}.`
+                                        : "Without a place it goes to whoever covers the category campus-wide, which is usually slower to notice."}
+                                </p>
+                            </div>
+
                             {!location && (
                                 <button
                                     type="button"
@@ -374,6 +423,11 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
 
                                     const formData = new FormData();
                                     formData.append("category", analysis.category);
+                                    // The venue is what routing is keyed on. Sent only when
+                                    // chosen, so an unspoken venue stays NULL in `reports`
+                                    // rather than an empty string that occupies the fallback
+                                    // tier's slot in the map.
+                                    if (venue) formData.append("venue", venue);
                                     formData.append("severity", analysis.severityScore.toString());
                                     // Use state value instead of querySelector
                                     formData.append("description", analysis.description);

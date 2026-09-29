@@ -5,12 +5,30 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { hashImageFile } from "@/lib/image-hash";
+import { CAMPUS_LOCATIONS } from "@/lib/campus";
 
 const BUCKET = "report-images";
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MIN_SEVERITY = 1;
 const MAX_SEVERITY = 10;
 const MAX_DESCRIPTION_CHARS = 2000;
+
+/**
+ * `reports.venue` — the field the modal used to collect and then throw away.
+ *
+ * Only a place in `CAMPUS_LOCATIONS` is accepted, exactly. `routing_rule` is keyed
+ * on the venue string (`0110`'s `unique nulls not distinct (category, venue)`), so
+ * a free-text venue is not a nicer venue: it is a rule nobody can ever write in
+ * advance, and every complaint spelled slightly differently becomes its own
+ * unmapped slot that routes as though it had no venue at all. The vocabulary has to
+ * be the one the map is drawn from, which means `lib/campus.ts` — the same list the
+ * admin's rule form offers — or the two sides drift and the routing quietly stops.
+ *
+ * An ABSENT venue is different from an unknown one and is not an error: the
+ * reporter said nothing, the category fallback answers, and `0111`'s venue tier
+ * cannot match a NULL by design. That case is what the category rules are for.
+ */
+const MAX_VENUE_CHARS = 120;
 
 function readNumber(formData: FormData, key: string): number | null {
     const value = Number.parseFloat(formData.get(key) as string);
@@ -44,9 +62,20 @@ export async function submitReportAction(formData: FormData): Promise<ActionResu
     const lat = readNumber(formData, "lat");
     const lng = readNumber(formData, "lng");
     const imageFile = formData.get("image") as File | null;
+    const rawVenue = ((formData.get("venue") as string) ?? "").trim();
+    const venue = rawVenue === "" ? null : rawVenue.slice(0, MAX_VENUE_CHARS);
 
     if (!category) {
         return fail("validation", "Choose a category.");
+    }
+    if (venue !== null && !(CAMPUS_LOCATIONS as readonly string[]).includes(venue)) {
+        // Refused rather than nulled: silently turning "AB1, second floor" into no
+        // venue is the same discarded-data bug this column exists to fix, only
+        // quieter. The citizen is told, and the modal offers the real list.
+        return fail(
+            "validation",
+            "Pick where on campus it is from the list, or leave it blank to be routed by category alone."
+        );
     }
     if (severity === null || severity < MIN_SEVERITY || severity > MAX_SEVERITY) {
         return fail("validation", "Severity must be between 1 and 10.");
@@ -97,6 +126,7 @@ export async function submitReportAction(formData: FormData): Promise<ActionResu
         .insert({
             user_id: user?.id ?? null,
             category,
+            venue,
             description,
             severity: Math.round(severity),
             lat,

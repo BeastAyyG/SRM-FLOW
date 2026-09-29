@@ -96,6 +96,17 @@ describe('fixes migrations 0001-0009', () => {
         expect(sql).toMatch(/with check \(\s*user_id is null or user_id = auth\.uid\(\)\s*\)/i);
     });
 
+    it('F1: a comment may only be inserted as its own author, and removed by author or officer', () => {
+        const sql = read('0007_comments_policies.sql');
+        expect(sql).toMatch(/drop policy if exists "Anyone can insert comments" on comments/i);
+        expect(policyNames(sql, 'create')).not.toContain('Anyone can insert comments');
+        expect(sql).toMatch(/create policy "Comments are insertable"[\s\S]*?for insert[\s\S]*?to authenticated[\s\S]*?user_id = auth\.uid\(\)/i);
+        // No null-author escape, and nothing wider than the author plus officer moderation.
+        expect(sql).not.toMatch(/user_id is null/i);
+        expect(sql).toMatch(/create policy "Authors can delete own comments"[\s\S]*?for delete[\s\S]*?user_id = auth\.uid\(\)/i);
+        expect(sql).not.toMatch(/for update\s+using\s*\(\s*true\s*\)/i);
+    });
+
     it('F12: internal notes stop reaching the public timeline', () => {
         const sql = read('0008_updates_visibility.sql');
         expect(sql).toMatch(/drop policy if exists "Public can read report updates" on report_updates/i);

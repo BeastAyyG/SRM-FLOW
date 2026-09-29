@@ -16,7 +16,9 @@ export default async function ReportPage({ params }: ReportPageProps) {
         notFound();
     }
 
-    const comments = await getCommentsAction(id);
+    const commentsResult = await getCommentsAction(id);
+    // A comment thread is decoration on this page: if the read fails the report still renders.
+    const comments = commentsResult.ok ? commentsResult.data : [];
 
     return <ReportDetailClient report={report} initialComments={comments} />;
 }

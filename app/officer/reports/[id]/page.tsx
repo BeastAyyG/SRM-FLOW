@@ -1,27 +1,28 @@
 'use client';
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import WorkConsole from "@/components/officer/work-console";
 import { Report } from "@/lib/types";
 import { Loader2, Calendar, MapPin, AlertTriangle, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 
-export default function OfficerReportDetail({ params }: { params: { id: string } }) {
+export default function OfficerReportDetail({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = use(params);
     const [report, setReport] = useState<Report | null>(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         // Mock fetch for MVP since we don't have a GetById action available yet in the context
         const fetchReport = async () => {
-            // In real app: const data = await getReportById(params.id);
+            // In real app: const data = await getReportById(id);
             setLoading(false);
         };
         fetchReport();
-    }, [params.id]);
+    }, [id]);
 
     const mockReport: Report = {
-        id: params.id,
+        id,
         user_id: "u-123",
         category: "Pothole",
         severity: 8,
@@ -88,7 +89,7 @@ export default function OfficerReportDetail({ params }: { params: { id: string }
                     </div>
 
                     {/* OFFICER WORK CONSOLE COMPONENT */}
-                    <WorkConsole reportId={params.id} />
+                    <WorkConsole reportId={id} />
 
                 </div>
             </div>

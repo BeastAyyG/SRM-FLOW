@@ -4,7 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowBigUp, Share2, Loader2, Link as LinkIcon, Download, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import html2canvas from "html2canvas";
+import {
+    SHARE_CARD_HEIGHT,
+    SHARE_CARD_WIDTH,
+    drawShareCard,
+} from "@/lib/share-card";
 import { upvoteReportAction } from "@/app/actions/upvote";
 import type { ActionErrorCode } from "@/lib/action-result";
 
@@ -96,40 +100,79 @@ interface ShareButtonProps {
     reportId: string;
     category: string;
     description: string;
+    location?: string;
+    status: string;
+    severity: number;
+    reportedAt: string;
 }
 
-export function ShareButton({ reportId, category, description }: ShareButtonProps) {
+type CardState = "idle" | "working" | "done" | "failed";
+
+export function ShareButton({
+    reportId,
+    category,
+    description,
+    location,
+    status,
+    severity,
+    reportedAt,
+}: ShareButtonProps) {
     const [isOpen, setIsOpen] = useState(false);
-    const [isGenerating, setIsGenerating] = useState(false);
-    const [copied, setCopied] = useState(false);
+    const [cardState, setCardState] = useState<CardState>("idle");
+    const [linkState, setLinkState] = useState<"idle" | "copied" | "failed">("idle");
 
     const shareUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/report/${reportId}`;
 
-    const handleCopyLink = () => {
-        navigator.clipboard.writeText(shareUrl);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-    };
+    async function handleCopyLink() {
+        try {
+            await navigator.clipboard.writeText(shareUrl);
+            setLinkState("copied");
+        } catch {
+            // Clipboard is permission-gated and fails silently in a plain click on some
+            // browsers, which used to leave the user believing a link had been copied.
+            setLinkState("failed");
+        }
+        setTimeout(() => setLinkState("idle"), 2500);
+    }
 
-    const generateStoryImage = async () => {
-        setIsGenerating(true);
-        // Mock generation delay
-        await new Promise(resolve => setTimeout(resolve, 1500));
+    async function generateStoryCard() {
+        setCardState("working");
+        try {
+            const canvas = document.createElement("canvas");
+            canvas.width = SHARE_CARD_WIDTH;
+            canvas.height = SHARE_CARD_HEIGHT;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) throw new Error("canvas unavailable");
 
-        // In a real app, we'd capture a specific element
-        // const element = document.getElementById(`report-card-${reportId}`);
-        // if (element) {
-        //     const canvas = await html2canvas(element);
-        //     const image = canvas.toDataURL("image/png");
-        //     const link = document.createElement("a");
-        //     link.href = image;
-        //     link.download = `dhaal-report-${reportId}.png`;
-        //     link.click();
-        // }
+            drawShareCard(ctx, {
+                category,
+                description,
+                location: location ?? "",
+                status,
+                severity,
+                url: shareUrl.replace(/^https?:\/\//, ""),
+                reportedAt,
+            });
 
-        alert("Story Image Generated! (Mock Download)");
-        setIsGenerating(false);
-    };
+            const blob = await new Promise<Blob | null>((resolve) =>
+                canvas.toBlob(resolve, "image/png")
+            );
+            if (!blob) throw new Error("encode failed");
+
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `dhaal-${category.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
+            link.click();
+            // Releasing the object URL on the next tick keeps the download from being
+            // revoked before the browser has started it.
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+            setCardState("done");
+        } catch {
+            setCardState("failed");
+        }
+        setTimeout(() => setCardState("idle"), 3000);
+    }
 
     return (
         <div className="relative">
@@ -156,17 +199,27 @@ export function ShareButton({ reportId, category, description }: ShareButtonProp
                                 onClick={handleCopyLink}
                                 className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-[var(--bg-hover)] transition-colors text-left text-sm"
                             >
-                                {copied ? <CheckCircle className="w-4 h-4 text-green-500" /> : <LinkIcon className="w-4 h-4" />}
-                                {copied ? "Link Copied!" : "Copy Link"}
+                                {linkState === "copied" ? <CheckCircle className="w-4 h-4 text-[var(--success)]" /> : <LinkIcon className="w-4 h-4" />}
+                                {linkState === "copied"
+                                    ? "Link copied"
+                                    : linkState === "failed"
+                                        ? "Copy blocked — select and copy the address manually"
+                                        : "Copy link"}
                             </button>
 
                             <button
-                                onClick={generateStoryImage}
-                                disabled={isGenerating}
-                                className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-pink-500/10 hover:text-pink-500 transition-colors text-left text-sm"
+                                onClick={generateStoryCard}
+                                disabled={cardState === "working"}
+                                className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-[var(--bg-hover)] transition-colors text-left text-sm disabled:opacity-60"
                             >
-                                {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                                Generate Story Card
+                                {cardState === "working" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                                {cardState === "working"
+                                    ? "Drawing the card…"
+                                    : cardState === "done"
+                                        ? "Saved — check your downloads"
+                                        : cardState === "failed"
+                                            ? "Could not draw the card — try again"
+                                            : "Generate story card"}
                             </button>
 
                             <button

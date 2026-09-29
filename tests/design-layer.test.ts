@@ -1,0 +1,92 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
+/**
+ * The interaction layer, pinned.
+ *
+ * These rules live once, in app/globals.css, and every screen inherits them — which is exactly
+ * why they need a test. A component cannot regress what it never declared; a single edit to a
+ * token can quietly make the whole app feel dead again, and no unit test of any component would
+ * notice. Each assertion below states the behaviour it protects, not the line of CSS.
+ */
+
+const css = readFileSync(join(process.cwd(), 'app', 'globals.css'), 'utf8');
+const layout = readFileSync(join(process.cwd(), 'app', 'layout.tsx'), 'utf8');
+
+describe('motion tokens', () => {
+    it('eases out, so a change is fastest at the moment it starts', () => {
+        expect(css).toMatch(/--ease-fluid:\s*cubic-bezier\(0\.25,\s*0\.1,\s*0\.25,\s*1\)/);
+        // cubic-bezier(0.4, 0, 1, 1) is an ease-in: it leaves a control sitting still and then
+        // accelerates away, which is the shape that makes a responsive UI feel laggy.
+        expect(css).not.toMatch(/--transition-\w+:\s*\d+ms\s+cubic-bezier\(0\.4,\s*0,\s*1,\s*1\)/);
+    });
+
+    it('keeps press response inside a tenth of a second', () => {
+        const fast = css.match(/--transition-fast:\s*(\d+)ms/)?.[1];
+        expect(Number(fast)).toBeLessThanOrEqual(120);
+    });
+
+    it('animates only compositor-friendly properties on press', () => {
+        const press = css.match(/button:not\(:disabled\)[^{]*\{([^}]*)\}/)?.[1] ?? '';
+        expect(press).toContain('transform');
+        for (const forbidden of ['width', 'height', 'margin', 'padding', 'top', 'left']) {
+            expect(press, `transitioning ${forbidden} forces layout every frame`).not.toContain(forbidden);
+        }
+    });
+});
+
+describe('press feedback', () => {
+    it('answers a touch-down with a scale, not only a colour', () => {
+        const active = css.match(/:active[^{]*\{[^}]*transform:\s*scale\(/);
+        expect(active, 'no :active transform found').toBeTruthy();
+    });
+
+    it('does not let a disabled control pretend to respond', () => {
+        expect(css).toContain('button:not(:disabled):not([aria-disabled="true"]):active');
+    });
+});
+
+describe('reduced motion', () => {
+    it('removes travel but keeps comprehension cues', () => {
+        const block = css.match(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+        expect(block).toContain('transition-property');
+        expect(block).toMatch(/opacity/);
+        expect(block).toMatch(/transform:\s*none/);
+    });
+
+    it('does not silence the interface by stopping every clock', () => {
+        const block = css.match(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+        // Blanket `transition-duration: 0.01ms` on `*` also kills the opacity change that tells
+        // a reader something happened. Animations may stop; transitions must not.
+        expect(block).not.toMatch(/transition-duration:\s*0\.01ms/);
+        expect(block).toMatch(/animation-duration:\s*0\.01ms/);
+    });
+});
+
+describe('materials and brand', () => {
+    it('derives the interactive glow from the brand token', () => {
+        expect(css).not.toContain('rgba(0, 71, 171');
+        expect(css).toMatch(/\.glass-card-interactive:hover\s*\{[^}]*var\(--brand-glow\)/);
+    });
+
+    it('answers a reduced-transparency request on every glass class', () => {
+        const block = css.match(/@media \(prefers-reduced-transparency: reduce\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+        for (const cls of ['.glass-card', '.glass-card-static', '.glass-card-interactive']) {
+            expect(block).toContain(cls);
+        }
+        expect(block).toMatch(/backdrop-filter:\s*none/);
+    });
+
+    it('keeps a keyboard focus ring on every element', () => {
+        expect(css).toMatch(/\*:focus-visible\s*\{[^}]*outline:/);
+    });
+});
+
+describe('wayfinding', () => {
+    it('offers a skip link so a keyboard user is not trapped in the header', () => {
+        expect(layout).toContain('Skip to content');
+        expect(layout).toMatch(/href="#main"/);
+        expect(layout).toMatch(/<main\s+id="main"/);
+    });
+});

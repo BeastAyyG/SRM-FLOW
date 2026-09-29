@@ -115,6 +115,10 @@ export function ReportCard({ report, onLocate }: ReportCardProps) {
                             reportId={report.id}
                             category={report.category}
                             description={report.description}
+                            location={report.location}
+                            status={report.status}
+                            severity={report.severity}
+                            reportedAt={report.created_at}
                         />
                     </footer>
                 </div>

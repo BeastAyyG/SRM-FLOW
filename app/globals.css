@@ -79,10 +79,16 @@
   --font-sans: 'Fira Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'Fira Code', 'SF Mono', Monaco, monospace;
 
-  /* Transitions - Snap, don't float */
-  --transition-fast: 100ms cubic-bezier(0.4, 0, 1, 1);
-  --transition-base: 150ms cubic-bezier(0.4, 0, 1, 1);
-  --transition-slow: 200ms cubic-bezier(0.4, 0, 1, 1);
+  /* Transitions - Snap, don't float.
+     The curve is ease-OUT, not ease-in: a press must be fastest at the moment it
+     happens, and a surface arriving should decelerate into place rather than
+     accelerate away from it. cubic-bezier(0.4, 0, 1, 1) — the previous value — is an
+     ease-in, which is precisely the shape that makes a UI feel laggy while technically
+     "animating". Durations stay short enough to read as instant response. */
+  --ease-fluid: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --transition-fast: 100ms var(--ease-fluid);
+  --transition-base: 150ms var(--ease-fluid);
+  --transition-slow: 220ms var(--ease-fluid);
 
   /* Spacing - Sharp or Tight */
   --radius-sm: 2px;
@@ -208,7 +214,44 @@ h6 {
 
 .glass-card-interactive:hover {
   border-color: var(--brand);
-  box-shadow: 0 0 0 1px var(--brand), 0 8px 24px rgba(0, 71, 171, 0.15);
+  box-shadow: 0 0 0 1px var(--brand), 0 8px 24px var(--brand-glow);
+}
+
+/* ========================================
+   Press feedback — a control answers at touch-down, not at release
+   ======================================== */
+
+/*
+ * Hover-only feedback is invisible on a phone, and a colour change alone reads as a
+ * state flag rather than as something under the finger. A small scale is the cheapest
+ * transform that says "I heard you the instant you pressed": compositor-only,
+ * interruptible, and too subtle to look like the layout moved.
+
+ * Declared over the element types rather than per component so a surface added next
+ * month is fluid without its author having to remember this file exists. Disabled
+ * controls are excluded — a dead button that reacts to a press is a lie.
+ */
+
+button:not(:disabled):not([aria-disabled="true"]),
+[role="button"]:not([aria-disabled="true"]),
+label[data-pressable] {
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    opacity var(--transition-fast);
+}
+
+button:not(:disabled):not([aria-disabled="true"]):active,
+[role="button"]:not([aria-disabled="true"]):active,
+a.btn-primary:active,
+a.btn-cta:active,
+a.btn-secondary:active,
+a.btn-ghost:active,
+.glass-card-interactive:active {
+  transform: scale(0.975);
 }
 
 /* ========================================
@@ -636,7 +679,7 @@ h6 {
 }
 
 ::selection {
-  background: rgba(0, 71, 171, 0.3);
+  background: var(--brand-glow);
 }
 
 /* Reduced motion */
@@ -647,8 +690,31 @@ h6 {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+
+    /*
+     * Reduced motion is not reduced feedback. What provokes a vestibular response is
+     * travel — slides, parallax, the scale-on-press — so those go. What still earns its
+     * place is the change that tells a reader something just happened: opacity, colour,
+     * border, shadow. Blanketing transition-duration to 0.01ms threw those out too,
+     * which left the page silent rather than calmer, so the property list is filtered
+     * instead of the clock being stopped.
+     */
+    transition-duration: 120ms !important;
+    transition-property:
+      opacity,
+      color,
+      background-color,
+      border-color,
+      box-shadow,
+      fill,
+      stroke !important;
+  }
+
+  button:not(:disabled):active,
+  [role="button"]:active,
+  .glass-card-interactive:active {
+    transform: none !important;
   }
 
   .skeleton {

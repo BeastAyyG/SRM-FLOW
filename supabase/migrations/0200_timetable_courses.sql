@@ -41,9 +41,11 @@ $$;
 comment on function timetable_weekdays_are_valid(smallint[]) is
     'CHECK helper: a weekday set is 1..7 values from 0..6 (Sunday=0), no duplicates.';
 
--- Narrow the default PUBLIC execute grant on anything this migration creates.
+-- Narrow the default PUBLIC execute grant. `anon` is excluded: nothing on these
+-- tables is writable without a signed-in owner, so no anonymous role ever needs
+-- to evaluate the constraint.
 revoke all on function timetable_weekdays_are_valid(smallint[]) from public;
-grant execute on function timetable_weekdays_are_valid(smallint[]) to anon, authenticated, service_role;
+grant execute on function timetable_weekdays_are_valid(smallint[]) to authenticated, service_role;
 
 -- ----------------------------------------------------------------------------
 -- 2. timetable_courses — one row per weekly class, not per dated occurrence.

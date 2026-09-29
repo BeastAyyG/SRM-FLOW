@@ -1,19 +1,22 @@
 
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { DEMO_MODE } from '@/lib/demo/flags'
+import { DEMO_GRANTS_OFFICER_ACCESS } from '@/lib/demo/flags'
 
 export async function middleware(request: NextRequest) {
     // Demo mode: there is no Supabase project behind this run, so the officer
-    // gate cannot be evaluated. Skip it entirely rather than redirecting every
-    // /officer URL to /login and making the console undemonstrable.
+    // gate cannot be evaluated. Skip it rather than redirecting every /officer URL
+    // to /login and making the console undemonstrable.
     //
-    // This reads the SAME flag the pages read, rather than re-testing the env
+    // It reads the SAME flag the pages read, rather than re-testing the env
     // variable here. Two definitions of "are we demoing" is how you get a request
     // that the gate thinks is live — so it calls createServerClient with no URL
     // and throws — while the page underneath it thinks it is a demo and renders a
     // seeded queue.
-    if (DEMO_MODE) {
+    //
+    // DEMO_GRANTS_OFFICER_ACCESS, not DEMO_MODE: a production build that asked for
+    // demo data still has to clear the role check. See lib/demo/flags.ts.
+    if (DEMO_GRANTS_OFFICER_ACCESS) {
         // Surfaces that can only work against a real database point at the
         // queue instead, so no link in the demo dead-ends on a spinner.
         const path = request.nextUrl.pathname;

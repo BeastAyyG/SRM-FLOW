@@ -95,6 +95,21 @@ export function specificityOf(rule: RoutingRule): RouteTier {
     return rule.venue === null ? "category-rule" : "venue-rule";
 }
 
+/**
+ * The tiers the resolver searches, in order. `0111` marks each one with a
+ * `-- tier: <name>` comment and `tests/routing` asserts this list against the
+ * markers as they appear in that file, so renaming or reordering a tier in one
+ * place fails a test instead of silently splitting the two implementations.
+ */
+export const SEARCH_TIERS = ["venue-rule", "category-rule"] as const satisfies readonly RouteTier[];
+
+/**
+ * Every reason the automatic path can produce, in the order the resolver can reach
+ * them. `manual` is absent on purpose: it is written only by
+ * `admin_reassign_report()`, which is a person deciding, not the map resolving.
+ */
+export const ROUTE_TIERS = ["venue-rule", "category-rule", "backup", "unrouted"] as const;
+
 /** A rule is a candidate for the venue tier only if BOTH venues are present and equal. */
 function matchesVenueTier(rule: RoutingRule, target: RouteTarget): boolean {
     const venue = normalizeVenue(target.venue);

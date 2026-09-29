@@ -1,4 +1,4 @@
-# Handoff Patches — 7 files Worker 2 does not edit
+# Handoff Patches — 8 files Worker 2 does not edit
 
 These are the only locations in the whole build where the two workers would have collided. They
 are listed here as before/after, not applied by Worker 2, because every one of them belongs to
@@ -6,7 +6,8 @@ a file on the fixes list.
 
 **Owner: Worker 1.** Apply after `lib/campus.ts` exists on `main` (items 1–4 import it).
 
-All seven are 1–3 lines and appendable. None requires a redesign.
+All eight are 1–3 lines and appendable. None requires a redesign. Item 8 was added after the
+second session, which found that `/officer/nearby` and `/officer/queue` now cover the same ground.
 
 ---
 
@@ -157,3 +158,120 @@ Add the same link to the mobile bottom nav at `:45-52`. `/officer/queue` is Work
 all open complaints ordered by severity then age, with no geolocation gate. It replaces
 `/officer/nearby`, which hides the rest of campus inside 5 km of wherever the officer is
 standing and shows a dead-end permission prompt on denial.
+
+## 8. `app/officer/nearby/page.tsx` — replace the geolocation gate with a redirect
+
+Added in the second session. The whole file is a `'use client'` component that calls
+`navigator.geolocation.getCurrentPosition` on mount and, on denial, sets `permissionDenied` and
+renders a dead end — so an officer indoors, or on a desktop, gets **no queue at all**. Now that
+`/officer/queue` (patch 7) shows the same data with no location requirement, this page should
+stop existing as a page.
+
+```diff
+- 'use client';
+-
+- import { useEffect, useState } from "react";
+- import { getNearbyReportsForOfficer, claimReport } from "@/app/actions/officer";
+- import { Report } from "@/lib/types";
+- import { Loader2, MapPin, Navigation, Locate } from "lucide-react";
+- import Link from "next/link";
+- import { useRouter } from "next/navigation";
+-
+- export default function NearbyReportsPage() {
++ import { redirect } from "next/navigation";
++
++ // Deprecated: the queue no longer depends on where the officer is standing.
++ // Kept as a redirect so bookmarks and the existing nav item still resolve.
++ export default function NearbyReportsPage() {
++     redirect("/officer/queue");
++ }
+```
+
+Deleting the file outright is equally correct. A redirect is preferred only because it preserves
+any link already pointing here — including the mobile bottom-nav entry that patches 7's sibling
+hunk adds.
+
+
+## 9. `app/actions/submit-report.ts` — nobody can hand the reporter their tracking link
+
+Added in the reconciliation session. This is the one gap in the live tracking path that
+Worker 2 **cannot** close alone, and it must not be quietly left out.
+
+`supabase/migrations/0100_report_tracking_tokens.sql` mints a token per report from an
+`after insert` trigger, and `app/actions/track-report.ts` reads a status by that token. What
+does not exist is the moment in between: the instant a complaint is filed, when the reporter
+has to be *given* the code. `components/track/report-link-card.tsx` is built and ready — it
+takes a token and renders the link, the copy button and the plain warning that anyone holding
+the link can see this report's status. Nothing renders it, because nothing has the token.
+
+Why the obvious fixes are all wrong:
+
+| Attempt | Why it fails |
+|---|---|
+| Grant `anon` select on `report_status_public` and let the caller filter by token | A view with no row predicate that anon can select **is** a list of every complaint on campus. The token stops being the capability. This is what the original brief asked for; 0100 §4 revokes it and `tests/features/tracking.test.ts` asserts the revocation. |
+| A definer `report_token_for_report(uuid)` the action calls after inserting | Any anon caller can invoke it with any report id and harvest that report's link. It converts a 160-bit secret into an unauthenticated dump. |
+| Register a caller-minted token over the trigger's | DoS on a just-filed report, and the reporter's link silently dies. |
+
+The change belongs to `submit-report.ts`, so it is a patch and not an edit. It needs the insert
+to come back with an id, and it needs the whole filing to be one definer call so the token can
+be returned only to the transaction that created it:
+
+```diff
+-    const { error } = await supabase
+-        .from("reports")
+-        .insert({ user_id: finalUserId, category, description, severity, lat, lng,
+-                  image_url: imageUrl, image_hash: imageHash, status: "OPEN" });
++    // One definer call, so `xmin = pg_current_xact_id()` can prove the caller
++    // is the session that created the row. A second, unauthenticated call
++    // cannot — it is a different transaction, and gets nothing back.
++    const { data, error } = await supabase.rpc("report_file_and_token", {
++        p_category: category,
++        p_description: description,
++        p_severity: severity,
++        p_lat: lat,
++        p_lng: lng,
++        p_image_url: imageUrl,
++        p_image_hash: imageHash,
++        p_user_id: finalUserId,
++    });
+```
+
+```ts
+// proposed, in a 01xx migration owned by whoever files reports:
+create or replace function public.report_file_and_token(...) returns text
+language plpgsql security definer set search_path = public as $$
+declare v_report uuid; v_token text;
+begin
+    insert into reports (...) values (...) returning id into v_report;
+    select token into v_token from report_tokens
+      where report_id = v_report and xmin = pg_current_xact_id()::xid;
+    return v_token;   -- the trigger already minted it, in this same transaction
+end; $$;
+```
+
+Then the caller renders `<ReportLinkCard token={token} origin={...} />`. **Until this lands, the
+live tracking path is complete on the read side and unreachable on the issue side**: filing a
+complaint gives the citizen nothing to keep. Demo mode is unaffected — its codes are seeded.
+
+## 10. `app/actions/get-updates.ts:29-36` — the public report page still publishes internal notes
+
+`20240131_officer_schema.sql:62-64` is `for select using (true)` on `report_updates`,
+`get-updates.ts` applies no `type` filter, and `work-console.tsx` lets an officer file
+`type='note'`. 0100 fixes the *tracking* page by projecting a view that excludes notes. The
+report page this action feeds is a different surface and is still leaking. One line:
+
+```diff
+         .from('report_updates')
+         .select(`
+             *,
+             users:officer_id (name, avatar_url)
+         `)
++        // Internal notes are for the officer console, which reads them through
++        // officer_case_timeline (0106). This is the citizen-facing fetch.
++        .neq('type', 'note')
+         .eq('report_id', reportId)
+```
+
+Note that `avatar_url` is named here and defined in no SQL file (brief defect #5) — that join is
+a separate failure on the same line, and `users` has no read policy for anyone but the owner, so
+the join returns nothing today.

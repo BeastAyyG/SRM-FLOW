@@ -189,7 +189,7 @@ export default async function OfficerQueuePage({
                 <div>
                     <Link
                         href="/"
-                        className="inline-flex items-center gap-2 text-xs font-medium text-[var(--text-muted)] underline-offset-4 transition-colors duration-200 hover:text-[var(--text-primary)] hover:underline"
+                        className="inline-flex items-center gap-2 px-2 py-1.5 -ml-2 rounded-lg text-xs font-medium text-[var(--text-muted)] underline-offset-4 transition-colors duration-200 hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] hover:no-underline"
                     >
                         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                         Citizen view

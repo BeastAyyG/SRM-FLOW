@@ -261,15 +261,18 @@ h6 {
  * eats vertical space and cuts the page in two. Material weight carries hierarchy: the bar
  * is heavier than the pills and lighter than the surfaces it floats over.
  *
- * This exists as a class because `bg-[var(--bg-deep)]/90` does not compile: Tailwind cannot
- * apply an opacity modifier to an arbitrary custom-property colour, and it silently emitted a
- * fully opaque rgb(24,24,27) where the source promised 88%. The bar read as a material in the
- * code and was not one in the browser.
+ * This exists as a class so the preference fallbacks below reach the bar the same way they reach
+ * the cards, and so "the app's chrome material" has one name.
  *
- * What this environment cannot confirm: headless Chromium reports `backdrop-filter: none` as the
- * computed value for every glass surface here — the pre-existing `.glass-card` included — while
- * `CSS.supports('backdrop-filter','blur(20px)')` is true. The alpha layering is therefore
- * verified and the blur is not. Stated rather than glossed.
+ * Correction kept in place of a wrong claim: an earlier note here said `bg-[var(--bg-deep)]/90`
+ * "does not compile" because a computed-style probe returned an opaque rgb(). Measured properly,
+ * Tailwind v4 does apply the modifier — the same syntax on a report card computes to alpha 0.8.
+ * The reading was a stale dev-server stylesheet, not a limitation. The class stays for the
+ * fallback reason; the bug story was dropped.
+ *
+ * Also unverified in this environment: headless Chromium reports `backdrop-filter: none` as the
+ * computed value for every glass surface here, including `.glass-card`, while CSS.supports()
+ * says the property is available. So the alpha layering is measured and the blur is not.
  */
 .chrome-translucent {
   background: color-mix(in srgb, var(--bg-deep) 88%, transparent);

@@ -159,13 +159,14 @@ export default function ReportDetailClient({
     return (
         <div className="min-h-screen bg-[var(--bg-pure)]">
             {/* Header */}
-            <header className="sticky top-0 z-50 bg-white/80 dark:bg-[var(--bg-deep)]/80 backdrop-blur-xl border-b border-[var(--glass-border)] dark:border-[var(--glass-border)]">
+            <header className="chrome-translucent sticky top-0 z-50">
                 <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
                     <button
                         onClick={() => router.back()}
-                        className="p-2 hover:bg-[var(--bg-hover)] rounded-full transition-colors"
+                        aria-label="Go back"
+                        className="p-2 rounded-full hover:bg-[var(--bg-hover)] transition-colors"
                     >
-                        <ArrowLeft className="w-5 h-5" />
+                        <ArrowLeft className="w-5 h-5" aria-hidden="true" />
                     </button>
                     <h1 className="font-semibold text-lg">Report Details</h1>
                 </div>

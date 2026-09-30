@@ -21,9 +21,11 @@ export default function OfficerLayout({ children }: { children: ReactNode }) {
                             <ShieldAlert className="h-5 w-5 text-white" aria-hidden="true" />
                         </div>
                         <div>
-                            <h1 className="font-bold text-lg tracking-tight text-[var(--text-primary)] uppercase leading-none">
+                            {/* A wordmark, not a heading: the page underneath owns the <h1>, and
+                                two of them on one screen makes a screen reader's outline lie. */}
+                            <p className="font-bold text-lg tracking-tight text-[var(--text-primary)] uppercase leading-none">
                                 Dhaal <span className="text-[var(--brand-light)]">Official</span>
-                            </h1>
+                            </p>
                             <p className="text-[10px] text-[var(--text-subtle)] font-mono tracking-[0.18em] uppercase">
                                 Response Console
                             </p>

@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Flame, Zap, X, Siren, TriangleAlert, ArrowRight } from "lucide-react";
 import type { Report } from "@/lib/types";
 import Link from "next/link";
-import { LucideIcon } from "lucide-react";
 
 interface EmergencyAlertBannerProps {
     emergencies: Report[];

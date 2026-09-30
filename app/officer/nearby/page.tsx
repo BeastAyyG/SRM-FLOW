@@ -78,23 +78,29 @@ export default function NearbyReportsPage() {
         requestLocation();
     }, [requestLocation]);
 
+    // Per-row claim outcome, rendered on the row it belongs to. An alert() here paused the whole
+    // list and spoke about the action from outside the page; the cause and its feedback now share
+    // a place and a frame.
+    const [claiming, setClaiming] = useState<{ id: string; failed: string | null } | null>(null);
+
     const handleClaim = async (id: string, e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
 
+        setClaiming({ id, failed: null });
         const res = await claimReport(id);
         if (res.ok) {
-            alert("Report claimed successfully");
+            setClaiming(null);
             router.push(`/officer`);
         } else {
-            alert(res.error || "Failed to claim report");
+            setClaiming({ id, failed: res.error || "Could not claim this report. It is still unassigned." });
         }
     };
 
     if (loading) {
         return (
             <div className="flex flex-col items-center justify-center h-[50vh] gap-4">
-                <Loader2 className="h-8 w-8 text-red-500 animate-spin" />
+                <Loader2 className="h-8 w-8 text-[var(--brand)] animate-spin" />
                 <p className="text-[var(--text-muted)] font-mono text-sm animate-pulse">Scanning Sector...</p>
             </div>
         );
@@ -114,14 +120,14 @@ export default function NearbyReportsPage() {
     return (
         <div className="space-y-6">
             {campusWide && (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-900/20 border border-amber-800/60 rounded-lg px-4 py-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--warning-bg)] border border-[var(--warning)]/50 rounded-lg px-4 py-3">
                     <div className="flex items-start gap-3">
-                        <MapPin className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+                        <MapPin className="h-5 w-5 text-[var(--warning-text)] shrink-0 mt-0.5" />
                         <div>
-                            <p className="text-sm font-bold text-amber-200">
+                            <p className="text-sm font-bold text-[var(--warning-text)]">
                                 Location unavailable — showing every open complaint on campus
                             </p>
-                            <p className="text-xs text-amber-200/70 mt-0.5">
+                            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                                 Nearest-first ordering needs GPS permission. This list is ordered
                                 by severity instead, so nothing is hidden.
                             </p>
@@ -129,7 +135,7 @@ export default function NearbyReportsPage() {
                     </div>
                     <button
                         onClick={retryAccess}
-                        className="shrink-0 px-3 py-1.5 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-white rounded text-xs font-medium transition-colors"
+                        className="shrink-0 px-3 py-1.5 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] rounded text-xs font-medium transition-colors"
                     >
                         Retry Access
                     </button>
@@ -139,12 +145,12 @@ export default function NearbyReportsPage() {
             {error && (
                 <div
                     role="alert"
-                    className="bg-red-900/20 border border-red-800 rounded-lg px-4 py-3 flex items-center justify-between gap-3"
+                    className="bg-[var(--error-bg)] border border-[var(--error)]/50 rounded-lg px-4 py-3 flex items-center justify-between gap-3"
                 >
-                    <p className="text-sm text-red-300">{error}</p>
+                    <p className="text-sm text-[var(--critical-text)]">{error}</p>
                     <button
                         onClick={reload}
-                        className="shrink-0 px-3 py-1.5 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-white rounded text-xs font-medium transition-colors"
+                        className="shrink-0 px-3 py-1.5 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] rounded text-xs font-medium transition-colors"
                     >
                         Try again
                     </button>
@@ -154,7 +160,7 @@ export default function NearbyReportsPage() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <h2 className="text-xl font-bold uppercase tracking-wide text-white flex items-center gap-2">
-                        <Locate className="h-5 w-5 text-red-500" />
+                        <Locate className="h-5 w-5 text-[var(--brand)]" />
                         {campusWide ? "All Open Reports" : "Nearby Reports"}
                     </h2>
                     <p className="text-xs text-[var(--text-muted)] font-mono mt-1">
@@ -188,9 +194,9 @@ export default function NearbyReportsPage() {
                         >
                             <div className="flex justify-between items-start mb-3">
                                 <h3 className="font-bold text-[var(--text-primary)]">{report.category}</h3>
-                                <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono uppercase ${report.severity > 7 ? 'bg-red-900/50 text-red-400 border border-red-900' :
-                                    report.severity > 4 ? 'bg-orange-900/50 text-orange-400 border border-orange-900' :
-                                        'bg-blue-900/50 text-blue-400 border border-blue-900'
+                                <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono uppercase border ${report.severity > 7 ? 'bg-[var(--error-bg)] text-[var(--critical-text)] border-[var(--error)]/50' :
+                                    report.severity > 4 ? 'bg-[var(--warning-bg)] text-[var(--warning-text)] border-[var(--warning)]/50' :
+                                        'bg-[var(--info-bg)] text-[var(--info-text)] border-[var(--info)]/50'
                                     }`}>
                                     Sev: {report.severity}
                                 </span>
@@ -214,11 +220,17 @@ export default function NearbyReportsPage() {
                                 </Link>
                                 <button
                                     onClick={(e) => handleClaim(report.id, e)}
-                                    className="px-3 py-2 bg-red-700 hover:bg-red-600 text-white text-xs font-bold rounded uppercase tracking-wider transition-colors shadow-lg shadow-red-900/20"
+                                    disabled={claiming !== null}
+                                    className="btn-primary px-3 py-2 text-xs uppercase tracking-wider disabled:opacity-50"
                                 >
-                                    Claim Task
+                                    {claiming?.id === report.id && !claiming.failed ? "Claiming..." : "Claim Task"}
                                 </button>
                             </div>
+                            {claiming?.id === report.id && claiming.failed ? (
+                                <p role="alert" className="mt-2 text-[11px] leading-relaxed text-[var(--critical-text)]">
+                                    {claiming.failed}
+                                </p>
+                            ) : null}
                         </div>
                     ))
                 )}

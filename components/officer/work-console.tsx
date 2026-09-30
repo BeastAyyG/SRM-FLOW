@@ -12,27 +12,35 @@ export default function WorkConsole({ reportId }: { reportId: string }) {
     const [loading, setLoading] = useState(false);
     const [type, setType] = useState<ReportUpdateType>('progress');
     const [file, setFile] = useState<File | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [done, setDone] = useState<string | null>(null);
     const router = useRouter();
+
+    // Why the action cannot run yet, said out loud next to the button. `postUpdate` enforces the
+    // same rules server-side; this copy exists for the officer, not for security. The submit is
+    // disabled by exactly this value, so a guard inside the handler would be unreachable — the
+    // reason has to be on screen before the press, not announced after a press that never lands.
+    const missing = loading
+        ? null
+        : !description.trim()
+            ? "Describe the action you took — the reporter reads this line."
+            : type === 'resolution' && !file
+                ? "Closing needs the photo that proves the fix. Add it above."
+                : null;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!description.trim()) return;
+        if (missing || loading) return;
 
-        // The whole product is "work done, final photo posted, then closed". This guard is
-        // UX only — postUpdate enforces the same rule server-side, because a client check
-        // can be bypassed by calling the action directly.
-        if (type === 'resolution' && !file) {
-            alert("A resolution photo is required to close this report.");
-            return;
-        }
-
+        setError(null);
+        setDone(null);
         setLoading(true);
 
         let imageUrl: string | undefined = undefined;
         if (file) {
             const upload = await uploadEvidenceFile(reportId, file);
             if (!upload.ok) {
-                alert(upload.error || "Photo upload failed. The ticket was not closed.");
+                setError(upload.error || "Photo upload failed. The ticket was not closed.");
                 setLoading(false);
                 return;
             }
@@ -42,12 +50,14 @@ export default function WorkConsole({ reportId }: { reportId: string }) {
         const res = await postUpdate(reportId, type, description, imageUrl);
 
         if (res.ok) {
-            alert("Update posted successfully");
+            setDone(type === 'resolution'
+                ? "Ticket closed. The reporter is shown the photo and the time."
+                : "Update posted to the report.");
             setDescription("");
             setFile(null);
             router.refresh();
         } else {
-            alert(res.error || "Failed to post update");
+            setError(res.error || "Failed to post update");
         }
         setLoading(false);
     };
@@ -63,9 +73,10 @@ export default function WorkConsole({ reportId }: { reportId: string }) {
                     <button
                         type="button"
                         onClick={() => setType('progress')}
-                        className={`flex-1 py-2 text-xs font-medium rounded border ${type === 'progress'
-                                ? 'bg-blue-900/40 border-blue-800 text-blue-400'
-                                : 'bg-[var(--bg-pure)] border-[var(--glass-border)] text-[var(--text-muted)] hover:border-[var(--glass-border)]'
+                        aria-pressed={type === 'progress'}
+                        className={`flex-1 py-2 text-xs font-medium rounded border transition-[color,background-color,border-color,transform,opacity] ${type === 'progress'
+                                ? 'bg-[var(--info-bg)] border-[var(--info)]/40 text-[var(--info-text)]'
+                                : 'bg-[var(--bg-pure)] border-[var(--glass-border)] text-[var(--text-muted)] hover:border-[var(--glass-border-hover)]'
                             }`}
                     >
                         PROGRESS UPDATE
@@ -73,9 +84,10 @@ export default function WorkConsole({ reportId }: { reportId: string }) {
                     <button
                         type="button"
                         onClick={() => setType('resolution')}
-                        className={`flex-1 py-2 text-xs font-medium rounded border ${type === 'resolution'
-                                ? 'bg-emerald-900/40 border-emerald-800 text-emerald-400'
-                                : 'bg-[var(--bg-pure)] border-[var(--glass-border)] text-[var(--text-muted)] hover:border-[var(--glass-border)]'
+                        aria-pressed={type === 'resolution'}
+                        className={`flex-1 py-2 text-xs font-medium rounded border transition-[color,background-color,border-color,transform,opacity] ${type === 'resolution'
+                                ? 'bg-[var(--success-bg)] border-[var(--success)]/40 text-[var(--success-text)]'
+                                : 'bg-[var(--bg-pure)] border-[var(--glass-border)] text-[var(--text-muted)] hover:border-[var(--glass-border-hover)]'
                             }`}
                     >
                         RESOLUTION (FIXED)
@@ -83,9 +95,10 @@ export default function WorkConsole({ reportId }: { reportId: string }) {
                     <button
                         type="button"
                         onClick={() => setType('note')}
-                        className={`flex-1 py-2 text-xs font-medium rounded border ${type === 'note'
-                                ? 'bg-[var(--bg-surface)] border-[var(--glass-border)] text-[var(--text-secondary)]'
-                                : 'bg-[var(--bg-pure)] border-[var(--glass-border)] text-[var(--text-muted)] hover:border-[var(--glass-border)]'
+                        aria-pressed={type === 'note'}
+                        className={`flex-1 py-2 text-xs font-medium rounded border transition-[color,background-color,border-color,transform,opacity] ${type === 'note'
+                                ? 'bg-[var(--bg-elevated)] border-[var(--glass-border-hover)] text-[var(--text-secondary)]'
+                                : 'bg-[var(--bg-pure)] border-[var(--glass-border)] text-[var(--text-muted)] hover:border-[var(--glass-border-hover)]'
                             }`}
                     >
                         INTERNAL NOTE
@@ -97,12 +110,13 @@ export default function WorkConsole({ reportId }: { reportId: string }) {
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         placeholder="Describe the action taken..."
-                        className="w-full h-24 bg-[var(--bg-pure)] border border-[var(--glass-border)] rounded p-3 text-sm text-[var(--text-secondary)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-red-900 focus:ring-1 focus:ring-red-900 font-mono resize-none"
+                        aria-invalid={error !== null}
+                        className="w-full h-24 bg-[var(--bg-pure)] border border-[var(--glass-border)] rounded p-3 text-sm text-[var(--text-secondary)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--brand)] focus:ring-1 focus:ring-[var(--brand)] font-mono resize-none"
                     />
                 </div>
 
                 <div className="flex items-center justify-between">
-                    <label className="cursor-pointer flex items-center gap-2 text-[var(--text-subtle)] hover:text-white transition-colors group">
+                    <label className="cursor-pointer flex items-center gap-2 text-[var(--text-subtle)] hover:text-[var(--text-primary)] transition-colors group">
                         <div className="p-2 bg-[var(--bg-surface)] rounded group-hover:bg-[var(--bg-hover)]">
                             <Camera className="h-4 w-4" />
                         </div>
@@ -113,24 +127,50 @@ export default function WorkConsole({ reportId }: { reportId: string }) {
                             type="file"
                             accept="image/*"
                             className="hidden"
-                            onChange={(e) => setFile(e.target.files?.[0] || null)}
+                            onChange={(e) => {
+                                setFile(e.target.files?.[0] || null);
+                                setError(null);
+                            }}
                         />
                     </label>
                     {file && (
                         <button
                             type="button"
                             onClick={() => setFile(null)}
-                            className="text-[var(--text-muted)] hover:text-red-400"
+                            aria-label="Remove the attached photo"
+                            className="text-[var(--text-muted)] hover:text-[var(--critical-text)] transition-colors"
                         >
                             <X className="h-4 w-4" />
                         </button>
                     )}
                 </div>
 
+                {/* Four kinds of feedback, kept apart so a person can tell "not yet" from
+                    "that failed" from "it worked". None of them is a modal: an alert() pauses
+                    the whole page and takes the keyboard away from the field that needs fixing. */}
+                {missing ? (
+                    <p className="text-[11px] leading-relaxed text-[var(--warning-text)]">{missing}</p>
+                ) : null}
+
+                {error ? (
+                    <p role="alert" className="rounded-[var(--radius-md)] border border-[var(--error)]/40 bg-[var(--error-bg)] p-3 text-xs leading-relaxed text-[var(--critical-text)]">
+                        {error}
+                    </p>
+                ) : null}
+
+                {done ? (
+                    <p
+                        role="status"
+                        className="rounded-[var(--radius-md)] border border-[var(--success)]/40 bg-[var(--success-bg)] p-3 text-xs leading-relaxed text-[var(--success-text)]"
+                    >
+                        {done}
+                    </p>
+                ) : null}
+
                 <button
                     type="submit"
-                    disabled={loading || !description.trim() || (type === 'resolution' && !file)}
-                    className="w-full py-3 bg-red-700 hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold rounded flex items-center justify-center gap-2 uppercase tracking-wide transition-colors"
+                    disabled={loading || missing !== null}
+                    className="btn-primary w-full py-3 px-4 uppercase tracking-wide text-xs disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                     {type === 'resolution' ? 'Close Ticket' : 'Post Update'}

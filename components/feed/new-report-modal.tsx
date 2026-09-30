@@ -163,10 +163,10 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-            <div className="bg-white dark:bg-neutral-900 w-full max-w-md rounded-2xl overflow-hidden shadow-2xl">
-                <div className="p-4 border-b border-neutral-100 dark:border-neutral-800 flex justify-between items-center">
+            <div className="bg-[var(--bg-surface)] w-full max-w-md rounded-2xl overflow-hidden shadow-2xl">
+                <div className="p-4 border-b border-[var(--glass-border)] flex justify-between items-center">
                     <h2 className="font-semibold text-lg">Report Issue</h2>
-                    <button onClick={onClose} className="p-2 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-full">
+                    <button onClick={onClose} className="p-2 hover:bg-[var(--bg-hover)] rounded-full">
                         <X className="w-5 h-5" />
                     </button>
                     {error && <div className="hidden">{error}</div>}
@@ -184,8 +184,8 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
 
                     {step === "capture" && (
                         <div className="space-y-4">
-                            <label className="flex flex-col items-center justify-center h-64 border-2 border-dashed border-neutral-300 rounded-xl cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors">
-                                <Camera className="w-12 h-12 text-neutral-400 mb-2" />
+                            <label className="flex flex-col items-center justify-center h-64 border-2 border-dashed border-neutral-300 rounded-xl cursor-pointer hover:bg-neutral-50 dark:hover:bg-[var(--bg-surface)]/50 transition-colors">
+                                <Camera className="w-12 h-12 text-[var(--text-subtle)] mb-2" />
                                 <span className="text-sm font-medium text-neutral-600">Tap to take photo</span>
                                 <input
                                     type="file"
@@ -197,7 +197,7 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
                             </label>
 
                             <div className="flex flex-col items-center gap-2 pt-2">
-                                <span className="text-xs text-neutral-400 font-medium">OR</span>
+                                <span className="text-xs text-[var(--text-subtle)] font-medium">OR</span>
                                 <button
                                     onClick={handleSkipPhoto}
                                     className="text-sm font-medium text-[var(--brand)] hover:text-red-700 hover:underline px-4 py-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
@@ -225,30 +225,30 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
                                     <AlertTriangle className="w-8 h-8 text-red-600" />
                                 </div>
                                 <h3 className="text-lg font-bold text-red-600 mb-2">⚠️ Fraud Alert!</h3>
-                                <p className="text-sm text-neutral-500 mb-2">
+                                <p className="text-sm text-[var(--text-muted)] mb-2">
                                     This photo appears to match an existing report.
                                 </p>
                                 {duplicateInfo.similarityScore && (
                                     <div className="flex items-center gap-2 mb-2">
-                                        <span className="text-xs text-neutral-400">AI Confidence:</span>
+                                        <span className="text-xs text-[var(--text-subtle)]">AI Confidence:</span>
                                         <span className={cn(
                                             "text-sm font-bold px-2 py-0.5 rounded",
                                             duplicateInfo.similarityScore >= 90
                                                 ? "bg-red-100 text-red-700"
-                                                : "bg-amber-100 text-amber-700"
+                                                : "bg-[var(--warning-bg)] text-[var(--warning)]"
                                         )}>
                                             {duplicateInfo.similarityScore}%
                                         </span>
                                     </div>
                                 )}
                                 {duplicateInfo.reason && (
-                                    <p className="text-xs text-neutral-400 italic mb-3">
+                                    <p className="text-xs text-[var(--text-subtle)] italic mb-3">
                                         &quot;{duplicateInfo.reason}&quot;
                                     </p>
                                 )}
-                                <div className="w-full bg-neutral-100 dark:bg-neutral-800 rounded-lg p-4 text-left">
+                                <div className="w-full bg-[var(--bg-surface)] dark:bg-[var(--bg-surface)] rounded-lg p-4 text-left">
                                     <p className="text-sm font-medium mb-1">{duplicateInfo.existingReport.category}</p>
-                                    <p className="text-xs text-neutral-500">
+                                    <p className="text-xs text-[var(--text-muted)]">
                                         Status: <span className={cn(
                                             "font-medium",
                                             duplicateInfo.existingReport.status === "RESOLVED" && "text-green-600",
@@ -256,7 +256,7 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
                                             duplicateInfo.existingReport.status === "IN_PROGRESS" && "text-blue-600"
                                         )}>{duplicateInfo.existingReport.status}</span>
                                     </p>
-                                    <p className="text-xs text-neutral-400">
+                                    <p className="text-xs text-[var(--text-subtle)]">
                                         Reported: {new Date(duplicateInfo.existingReport.created_at).toLocaleDateString()}
                                     </p>
                                 </div>
@@ -264,7 +264,7 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
                             <div className="flex gap-3">
                                 <button
                                     onClick={onClose}
-                                    className="flex-1 py-3 bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 font-medium rounded-xl hover:bg-neutral-300 dark:hover:bg-neutral-700 transition-colors"
+                                    className="flex-1 py-3 bg-[var(--bg-elevated)] dark:bg-[var(--bg-surface)] text-[var(--text-secondary)] font-medium rounded-xl hover:bg-neutral-300 dark:hover:bg-neutral-700 transition-colors"
                                 >
                                     Cancel
                                 </button>
@@ -287,19 +287,19 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
                                     <img src={imagePreview} alt="Preview" className="object-cover w-full h-full" />
                                     <div className={cn(
                                         "absolute bottom-2 left-2 text-white text-xs px-2 py-1 rounded-md font-bold shadow-sm",
-                                        analysis.severityScore > 7 ? "bg-red-500" : "bg-green-500"
+                                        analysis.severityScore > 7 ? "bg-red-500" : "bg-[var(--success)]"
                                     )}>
                                         Detected: {analysis.category} (Severity: {analysis.severityScore}/10)
                                     </div>
                                 </div>
                             ) : (
-                                <div className="space-y-3 p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-xl border border-neutral-100 dark:border-neutral-800">
+                                <div className="space-y-3 p-4 bg-neutral-50 dark:bg-[var(--bg-surface)]/50 rounded-xl border border-[var(--glass-border)]">
                                     <div>
-                                        <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-2">Category</label>
+                                        <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-2">Category</label>
                                         <select
                                             value={analysis.category}
                                             onChange={(e) => setAnalysis({ ...analysis, category: e.target.value })}
-                                            className="w-full p-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm font-medium focus:ring-2 focus:ring-[var(--brand)] outline-none"
+                                            className="w-full p-2.5 rounded-lg border border-[var(--glass-border)] bg-[var(--bg-surface)] text-sm font-medium focus:ring-2 focus:ring-[var(--brand)] outline-none"
                                         >
                                             {CAMPUS_CATEGORIES.map(cat => (
                                                 <option key={cat} value={cat}>{cat}</option>
@@ -308,7 +308,7 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
                                     </div>
 
                                     <div>
-                                        <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-2">
+                                        <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-2">
                                             Severity ({analysis.severityScore}/10)
                                         </label>
                                         <input
@@ -319,7 +319,7 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
                                             onChange={(e) => setAnalysis({ ...analysis, severityScore: parseInt(e.target.value) })}
                                             className="w-full accent-[var(--brand)] cursor-pointer"
                                         />
-                                        <div className="flex justify-between text-xs text-neutral-400 mt-1">
+                                        <div className="flex justify-between text-xs text-[var(--text-subtle)] mt-1">
                                             <span>Low</span>
                                             <span>Critical</span>
                                         </div>
@@ -330,7 +330,7 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
                             <div>
                                 <label className="block text-sm font-medium mb-1">Description</label>
                                 <textarea
-                                    className="w-full p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 focus:ring-2 focus:ring-[var(--brand)] outline-none resize-none mb-3"
+                                    className="w-full p-3 rounded-lg border border-[var(--glass-border)] dark:border-[var(--glass-border)] bg-neutral-50 dark:bg-[var(--bg-deep)] focus:ring-2 focus:ring-[var(--brand)] outline-none resize-none mb-3"
                                     rows={3}
                                     value={analysis.description}
                                     onChange={(e) => setAnalysis({ ...analysis, description: e.target.value })}

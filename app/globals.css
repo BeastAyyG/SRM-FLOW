@@ -47,8 +47,14 @@
   --text-secondary: #E4E4E7;
   /* Zinc-200 */
   --text-muted: #A1A1AA;
+  /*
+   * Was #71717A, which measured 3.08:1 on a card and failed AA for every 10-12px label in the
+   * officer console — table headers, status tabs, counts. #95959D measures 5.01:1 there and is
+   * still a step dimmer than --text-muted, so the hierarchy survives without going unreadable.
+   * Hierarchy should come from size and weight, not from contrast a low-vision reader cannot use.
+   */
   /* Zinc-400 */
-  --text-subtle: #71717A;
+  --text-subtle: #95959D;
   /* Zinc-500 */
 
   /* Status Colors */
@@ -61,6 +67,22 @@
   --info: #3B82F6;
   /* Blue-500 */
   --info-bg: rgba(59, 130, 246, 0.15);
+
+  /*
+   * Text that sits ON a tinted chip. These exist because the hue of a status and the hue of its
+   * own 15% background are nearly the same luminance, so `--info` on `--info-bg` measures 3.35:1
+   * and `--error` on `--error-bg` 3.59:1 — a status label you can see but cannot read. Each value
+   * below is the lightest of its hue that clears 4.5:1 against that tint, computed from the
+   * blended background rather than picked by eye; the .light block re-derives them for white.
+   */
+  --critical-text: #FCA5A5;
+  /* Red-300 — 7.12:1 on the error tint */
+  --warning-text: #FCD34D;
+  /* Amber-300 — 7.78:1 on the warning tint */
+  --success-text: #6EE7B7;
+  /* Emerald-300 — 7.66:1 on the success tint */
+  --info-text: #93C5FD;
+  /* Blue-300 — 6.83:1 on the info tint */
 
   /* Glass Effects - REMOVED for Brutalism (Solid High Contrast) */
   --glass-bg: #27272A;
@@ -117,6 +139,34 @@
   --glass-border-hover: #D4D4D8;
   --glass-shadow: 4px 4px 0px 0px rgba(0, 0, 0, 0.1);
   /* Brutalist shadow */
+
+  /*
+   * Accent TEXT, re-derived for light surfaces.
+
+   * The accents above are chosen to read on near-black. Carried unchanged onto white they fail
+   * WCAG AA outright — #10B981 on #FFFFFF measures 2.54:1, #F59E0B 2.15:1, #F87171 2.77:1 — so
+   * a status chip, a nav hover or a severity label was effectively invisible in light mode while
+   * passing every type and lint check. Each value below was picked as the lightest option that
+   * clears 4.5:1 on both #FFFFFF and #F4F4F5, computed rather than guessed.
+
+   * Fills and borders keep the original hues: #DC2626 on a button with white text is a 4.83:1
+   * pairing and needs no change. Only roles that carry text are overridden.
+   */
+  --brand-light: #B91C1C;
+  --brand-lighter: #B91C1C;
+  --info: #2563EB;
+  --success: #047857;
+  --cta-light: #047857;
+  --warning: #B45309;
+  --text-muted: #52525B;
+  --text-subtle: #6B6B73;
+  /* Chip text on white: the dark values are 300-level hues that read as pastel on a light
+     surface, so light mode needs the 800/900 end of the same hues. Measured against the tint
+     blended over #FFFFFF: 6.56 / 6.31 / 6.69 / 5.64. */
+  --critical-text: #991B1B;
+  --warning-text: #92400E;
+  --success-text: #065F46;
+  --info-text: #1D4ED8;
 }
 
 @theme inline {
@@ -426,41 +476,41 @@ a.btn-ghost:active,
 
 .badge-critical {
   background: var(--error-bg);
-  color: var(--error);
+  color: var(--critical-text);
   border: 1px solid rgba(239, 68, 68, 0.2);
 }
 
 .badge-warning {
   background: var(--warning-bg);
-  color: var(--warning);
+  color: var(--warning-text);
   border: 1px solid rgba(234, 179, 8, 0.2);
 }
 
 .badge-success {
   background: var(--success-bg);
-  color: var(--success);
+  color: var(--success-text);
   border: 1px solid rgba(34, 197, 94, 0.2);
 }
 
 .badge-info {
   background: var(--info-bg);
-  color: var(--info);
+  color: var(--info-text);
   border: 1px solid rgba(59, 130, 246, 0.2);
 }
 
 .status-open {
   background: var(--warning-bg);
-  color: var(--warning);
+  color: var(--warning-text);
 }
 
 .status-progress {
   background: var(--info-bg);
-  color: var(--info);
+  color: var(--info-text);
 }
 
 .status-resolved {
   background: var(--success-bg);
-  color: var(--success);
+  color: var(--success-text);
 }
 
 /* ========================================

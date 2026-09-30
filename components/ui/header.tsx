@@ -65,7 +65,7 @@ export function Header() {
                         </div>
                         <div className="hidden sm:block">
                             <span className="font-semibold text-lg text-[var(--text-primary)]">Dhaal</span>
-                            <span className="block text-[10px] text-[var(--text-subtle)] -mt-0.5 font-mono">SRM AP CAMPUS</span>
+                            <span className="block text-[10px] text-[var(--text-muted)] -mt-0.5 font-mono tracking-[0.14em]">SRM AP CAMPUS</span>
                         </div>
                     </Link>
 
@@ -105,9 +105,9 @@ export function Header() {
                     {/* Right Side Controls */}
                     <div className="flex items-center gap-1">
                         {/* XP Badge */}
-                        <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[var(--info-bg)] border border-[rgba(59,130,246,0.2)]">
+                        <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[var(--info-bg)] border border-[rgba(59,130,246,0.35)]">
                             <Zap className="w-3.5 h-3.5 text-[var(--info)]" aria-hidden="true" />
-                            <span className="text-xs font-semibold font-mono text-[var(--info)]">1,250</span>
+                            <span className="text-xs font-semibold font-mono text-[var(--text-primary)]">1,250</span>
                         </div>
 
                         {/* Notifications */}

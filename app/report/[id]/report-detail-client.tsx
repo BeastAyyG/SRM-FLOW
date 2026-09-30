@@ -49,12 +49,12 @@ function OfficialUpdatesTimeline({
         fetchUpdates();
     }, [reportId, preloaded]);
 
-    if (loading) return <div className="animate-pulse h-20 bg-neutral-100 rounded-2xl mb-6"></div>;
+    if (loading) return <div className="animate-pulse h-20 bg-[var(--bg-surface)] rounded-2xl mb-6"></div>;
     if (updates.length === 0) return null; // Hide if no updates
 
     return (
-        <div className="bg-blue-50 dark:bg-slate-900/50 rounded-2xl p-5 shadow-sm border border-blue-100 dark:border-blue-900/30 mb-6">
-            <h3 className="font-bold text-lg mb-4 flex items-center gap-2 text-blue-900 dark:text-blue-100">
+        <div className="bg-[var(--info-bg)] rounded-2xl p-5 shadow-sm border border-[var(--glass-border)] mb-6">
+            <h3 className="font-bold text-lg mb-4 flex items-center gap-2 text-[var(--text-primary)]">
                 <ShieldCheck className="w-5 h-5 text-blue-600" />
                 Official Response
             </h3>
@@ -62,26 +62,26 @@ function OfficialUpdatesTimeline({
             <div className="relative border-l-2 border-blue-200 dark:border-blue-800 ml-3 space-y-6 pl-6 py-2">
                 {updates.map((update) => (
                     <div key={update.id} className="relative">
-                        <span className={`absolute -left-[31px] top-0 h-4 w-4 rounded-full border-2 border-white dark:border-slate-900 ${update.type === 'resolution' ? 'bg-green-500' : 'bg-blue-500'
+                        <span className={`absolute -left-[31px] top-0 h-4 w-4 rounded-full border-2 border-white dark:border-slate-900 ${update.type === 'resolution' ? 'bg-[var(--success)]' : 'bg-[var(--info)]'
                             }`} />
 
                         <div className="flex items-center justify-between mb-1">
-                            <span className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                            <span className="text-sm font-bold text-[var(--text-secondary)]">
                                 {update.officer_name || "Official"}
                             </span>
-                            <span className="text-xs text-slate-400 font-mono">
+                            <span className="text-xs text-[var(--text-subtle)] font-mono">
                                 {new Date(update.created_at).toLocaleDateString()}
                             </span>
                         </div>
 
-                        <div className="bg-white dark:bg-slate-800 p-3 rounded-lg border border-blue-100 dark:border-slate-700 text-sm text-slate-600 dark:text-slate-300">
+                        <div className="bg-white dark:bg-slate-800 p-3 rounded-lg border border-blue-100 dark:border-[var(--glass-border)] text-sm text-slate-600 dark:text-slate-300">
                             <div className="flex items-center gap-2 mb-1">
                                 {update.type === 'resolution' ? (
-                                    <span className="text-[10px] font-bold bg-green-100 text-green-700 px-1.5 py-0.5 rounded uppercase">
+                                    <span className="text-[10px] font-bold bg-[var(--success-bg)] text-[var(--success)] px-1.5 py-0.5 rounded uppercase">
                                         Resolved
                                     </span>
                                 ) : (
-                                    <span className="text-[10px] font-bold bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded uppercase">
+                                    <span className="text-[10px] font-bold bg-[var(--info-bg)] text-[var(--info)] px-1.5 py-0.5 rounded uppercase">
                                         Update
                                     </span>
                                 )}
@@ -89,7 +89,7 @@ function OfficialUpdatesTimeline({
                             {update.description}
 
                             {update.image_url && (
-                                <div className="mt-2 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900">
+                                <div className="mt-2 rounded-lg overflow-hidden border border-slate-200 dark:border-[var(--glass-border)] bg-slate-100 dark:bg-slate-900">
                                     {/* The proof photo is what closes a ticket, so it has to be
                                         visible: this rendered a grey "[ Evidence Photo ]" box and
                                         discarded image_url even after F4 started storing it. */}
@@ -151,19 +151,19 @@ export default function ReportDetailClient({
 
     const severityColor = report.severity > 7 ? "text-[var(--brand)]" : report.severity > 4 ? "text-[var(--warning)]" : "text-[var(--success)]";
     const statusColor = {
-        OPEN: "bg-amber-100 text-amber-700",
-        IN_PROGRESS: "bg-blue-100 text-blue-700",
-        RESOLVED: "bg-green-100 text-green-700"
+        OPEN: "bg-[var(--warning-bg)] text-[var(--warning)]",
+        IN_PROGRESS: "bg-[var(--info-bg)] text-[var(--info)]",
+        RESOLVED: "bg-[var(--success-bg)] text-[var(--success)]"
     }[report.status] || "bg-gray-100 text-gray-700";
 
     return (
-        <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950">
+        <div className="min-h-screen bg-[var(--bg-pure)]">
             {/* Header */}
-            <header className="sticky top-0 z-50 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-xl border-b border-neutral-200 dark:border-neutral-800">
+            <header className="sticky top-0 z-50 bg-white/80 dark:bg-[var(--bg-deep)]/80 backdrop-blur-xl border-b border-[var(--glass-border)] dark:border-[var(--glass-border)]">
                 <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
                     <button
                         onClick={() => router.back()}
-                        className="p-2 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-full transition-colors"
+                        className="p-2 hover:bg-[var(--bg-hover)] rounded-full transition-colors"
                     >
                         <ArrowLeft className="w-5 h-5" />
                     </button>
@@ -174,7 +174,7 @@ export default function ReportDetailClient({
             <main className="max-w-2xl mx-auto px-4 py-6 space-y-6">
                 {/* Image */}
                 {report.image_url && (
-                    <div className="relative aspect-video rounded-2xl overflow-hidden bg-neutral-200 dark:bg-neutral-800">
+                    <div className="relative aspect-video rounded-2xl overflow-hidden bg-[var(--bg-elevated)] dark:bg-[var(--bg-surface)]">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                             src={report.image_url}
@@ -191,10 +191,10 @@ export default function ReportDetailClient({
                 )}
 
                 {/* Details Card */}
-                <div className="bg-white dark:bg-neutral-900 rounded-2xl p-5 shadow-sm border border-neutral-100 dark:border-neutral-800">
+                <div className="bg-[var(--bg-surface)] rounded-2xl p-5 shadow-sm border border-[var(--glass-border)]">
                     <div className="flex items-start justify-between mb-4">
                         <div>
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-neutral-100 dark:bg-neutral-800 rounded-full text-sm font-medium mb-2">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[var(--bg-surface)] dark:bg-[var(--bg-surface)] rounded-full text-sm font-medium mb-2">
                                 <AlertTriangle className="w-4 h-4" />
                                 {report.category}
                             </span>
@@ -205,7 +205,7 @@ export default function ReportDetailClient({
                         </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-4 text-sm text-neutral-500">
+                    <div className="flex flex-wrap gap-4 text-sm text-[var(--text-muted)]">
                         <span className="flex items-center gap-1.5">
                             <MapPin className="w-4 h-4" />
                             {report.lat.toFixed(4)}, {report.lng.toFixed(4)}
@@ -225,7 +225,7 @@ export default function ReportDetailClient({
                 <OfficialUpdatesTimeline reportId={report.id} initialUpdates={initialUpdates} />
 
                 {/* Comments Section */}
-                <div className="bg-white dark:bg-neutral-900 rounded-2xl p-5 shadow-sm border border-neutral-100 dark:border-neutral-800">
+                <div className="bg-[var(--bg-surface)] rounded-2xl p-5 shadow-sm border border-[var(--glass-border)]">
                     <div className="flex items-center justify-between mb-4">
                         <h3 className="font-semibold text-lg flex items-center gap-2">
                             <MessageCircle className="w-5 h-5" />
@@ -236,24 +236,24 @@ export default function ReportDetailClient({
                     {/* Comment List */}
                     <div className="space-y-4 mb-6">
                         {comments.length === 0 ? (
-                            <p className="text-neutral-500 text-center py-8">No comments yet. Be the first!</p>
+                            <p className="text-[var(--text-muted)] text-center py-8">No comments yet. Be the first!</p>
                         ) : (
                             comments.map((comment) => (
-                                <div key={comment.id} className="p-4 bg-neutral-50 dark:bg-neutral-800 rounded-xl">
+                                <div key={comment.id} className="p-4 bg-neutral-50 dark:bg-[var(--bg-surface)] rounded-xl">
                                     <div className="flex items-center justify-between mb-2">
                                         <span className="font-medium text-sm">{comment.user_name}</span>
-                                        <span className="text-xs text-neutral-400">
+                                        <span className="text-xs text-[var(--text-subtle)]">
                                             {new Date(comment.created_at).toLocaleString()}
                                         </span>
                                     </div>
-                                    <p className="text-neutral-700 dark:text-neutral-300">{comment.content}</p>
+                                    <p className="text-[var(--text-secondary)]">{comment.content}</p>
                                 </div>
                             ))
                         )}
                     </div>
 
                     {/* Add Comment Form */}
-                    <div className="border-t border-neutral-100 dark:border-neutral-800 pt-4">
+                    <div className="border-t border-[var(--glass-border)] pt-4">
                         {commentError && (
                             <p
                                 role="alert"
@@ -264,13 +264,13 @@ export default function ReportDetailClient({
                         )}
 
                         {mode === "demo" ? (
-                            <p className="text-center text-sm text-neutral-500 py-2">
+                            <p className="text-center text-sm text-[var(--text-muted)] py-2">
                                 Comments need the live database, so this thread is read-only in
                                 the demo.
                             </p>
                         ) : !authLoading && !user ? (
                             <div className="text-center py-2">
-                                <p className="text-neutral-500 text-sm mb-3">
+                                <p className="text-[var(--text-muted)] text-sm mb-3">
                                     Sign in to comment — your name comes from your profile, so a
                                     comment cannot be posted as someone else.
                                 </p>
@@ -289,7 +289,7 @@ export default function ReportDetailClient({
                                     value={newComment}
                                     onChange={(e) => setNewComment(e.target.value)}
                                     onKeyDown={(e) => e.key === "Enter" && handleSubmitComment()}
-                                    className="flex-1 px-4 py-3 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 focus:ring-2 focus:ring-[var(--brand)] outline-none"
+                                    className="flex-1 px-4 py-3 rounded-xl border border-[var(--glass-border)] bg-neutral-50 dark:bg-[var(--bg-surface)] focus:ring-2 focus:ring-[var(--brand)] outline-none"
                                 />
                                 <button
                                     onClick={handleSubmitComment}

@@ -166,7 +166,7 @@ export default function NearbyReportsPage() {
 
                 <button
                     onClick={reload}
-                    className="self-start px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-300 rounded border border-slate-700 flex items-center gap-2"
+                    className="self-start px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-300 rounded border border-[var(--glass-border)] flex items-center gap-2"
                 >
                     <Loader2 className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
                     {campusWide ? 'REFRESH LIST' : 'REFRESH SCAN'}
@@ -196,7 +196,7 @@ export default function NearbyReportsPage() {
                                 </span>
                             </div>
 
-                            <p className="text-sm text-slate-400 line-clamp-3 mb-4 flex-grow">
+                            <p className="text-sm text-[var(--text-subtle)] line-clamp-3 mb-4 flex-grow">
                                 {report.description}
                             </p>
 

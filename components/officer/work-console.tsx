@@ -65,7 +65,7 @@ export default function WorkConsole({ reportId }: { reportId: string }) {
                         onClick={() => setType('progress')}
                         className={`flex-1 py-2 text-xs font-medium rounded border ${type === 'progress'
                                 ? 'bg-blue-900/40 border-blue-800 text-blue-400'
-                                : 'bg-slate-950 border-slate-800 text-slate-500 hover:border-slate-700'
+                                : 'bg-slate-950 border-slate-800 text-slate-500 hover:border-[var(--glass-border)]'
                             }`}
                     >
                         PROGRESS UPDATE
@@ -75,7 +75,7 @@ export default function WorkConsole({ reportId }: { reportId: string }) {
                         onClick={() => setType('resolution')}
                         className={`flex-1 py-2 text-xs font-medium rounded border ${type === 'resolution'
                                 ? 'bg-emerald-900/40 border-emerald-800 text-emerald-400'
-                                : 'bg-slate-950 border-slate-800 text-slate-500 hover:border-slate-700'
+                                : 'bg-slate-950 border-slate-800 text-slate-500 hover:border-[var(--glass-border)]'
                             }`}
                     >
                         RESOLUTION (FIXED)
@@ -84,8 +84,8 @@ export default function WorkConsole({ reportId }: { reportId: string }) {
                         type="button"
                         onClick={() => setType('note')}
                         className={`flex-1 py-2 text-xs font-medium rounded border ${type === 'note'
-                                ? 'bg-slate-800 border-slate-700 text-slate-300'
-                                : 'bg-slate-950 border-slate-800 text-slate-500 hover:border-slate-700'
+                                ? 'bg-slate-800 border-[var(--glass-border)] text-slate-300'
+                                : 'bg-slate-950 border-slate-800 text-slate-500 hover:border-[var(--glass-border)]'
                             }`}
                     >
                         INTERNAL NOTE
@@ -102,7 +102,7 @@ export default function WorkConsole({ reportId }: { reportId: string }) {
                 </div>
 
                 <div className="flex items-center justify-between">
-                    <label className="cursor-pointer flex items-center gap-2 text-slate-400 hover:text-white transition-colors group">
+                    <label className="cursor-pointer flex items-center gap-2 text-[var(--text-subtle)] hover:text-white transition-colors group">
                         <div className="p-2 bg-slate-800 rounded group-hover:bg-slate-700">
                             <Camera className="h-4 w-4" />
                         </div>

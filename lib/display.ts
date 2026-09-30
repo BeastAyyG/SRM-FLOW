@@ -84,12 +84,18 @@ export function statusLabel(status: ReportStatus | string): string {
 }
 
 /** Status chip classes. Same three tokens the `.status-*` classes use. */
+/**
+ * Status chip. The label always uses the `-text` role token, never the bare hue: a hue printed on
+ * a 15% tint of itself is nearly the same luminance, and `--info` on `--info-bg` measures 4.05:1
+ * at the 10px these chips render in. tests/contrast.test.ts holds the pairings; the assertion in
+ * tests/status-chips.test.ts stops a new caller from reaching for the raw token again.
+ */
 export function statusClasses(status: ReportStatus | string): string {
     if (status === "RESOLVED") {
-        return "border-[var(--success)]/40 bg-[var(--success-bg)] text-[var(--cta-light)]";
+        return "border-[var(--success)]/40 bg-[var(--success-bg)] text-[var(--success-text)]";
     }
     if (status === "IN_PROGRESS") {
-        return "border-[var(--info)]/40 bg-[var(--info-bg)] text-[var(--info)]";
+        return "border-[var(--info)]/40 bg-[var(--info-bg)] text-[var(--info-text)]";
     }
-    return "border-[var(--warning)]/40 bg-[var(--warning-bg)] text-[var(--warning)]";
+    return "border-[var(--warning)]/40 bg-[var(--warning-bg)] text-[var(--warning-text)]";
 }

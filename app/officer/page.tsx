@@ -20,6 +20,10 @@ export default function OfficerDashboard() {
     };
 
     useEffect(() => {
+        // `loading` is already true at mount and every write inside loadAssignments happens
+        // after its await settles, so nothing is set synchronously here. The rule cannot see the
+        // await through the call, hence the narrow exception rather than a reshaped component.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         loadAssignments();
     }, []);
 

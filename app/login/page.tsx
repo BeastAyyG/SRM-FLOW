@@ -6,6 +6,13 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2, Shield, Fingerprint, CheckCircle2, Lock, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+/** The reason a user can act on, or a generic line when the thrown value says nothing usable. */
+function errorMessage(err: unknown, fallback: string): string {
+    if (err instanceof Error && err.message.trim()) return err.message;
+    if (typeof err === "string" && err.trim()) return err;
+    return fallback;
+}
+
 type LoginStep = "aadhaar" | "consent" | "otp" | "success";
 
 export default function LoginPage() {
@@ -73,8 +80,9 @@ export default function LoginPage() {
             } else {
                 setStep("otp");
             }
-        } catch (err: any) {
-            setError(err.message || "Failed to send OTP");
+        } catch (err) {
+            // `catch` gives unknown, and reading `.message` off it is the part that used `any`.
+            setError(errorMessage(err, "Failed to send OTP"));
         }
         setLoading(false);
     };
@@ -100,8 +108,8 @@ export default function LoginPage() {
 
             setStep("success");
             setTimeout(() => router.push("/"), 1500);
-        } catch (err: any) {
-            setError(err.message || "Verification failed");
+        } catch (err) {
+            setError(errorMessage(err, "Verification failed"));
             setLoading(false);
         }
     };

@@ -237,6 +237,18 @@ export function tokenRefreshBody(input: { refreshToken: string; clientId: string
 }
 
 /**
+ * Is a value from the query string even shaped like our `state`?
+ *
+ * The callback checks this before it touches the database: a state that cannot be
+ * ours is rejected without spending a redeem, and without telling the caller
+ * anything about what we do store. We keep only the hash of `state`, so the real
+ * mismatch check is the single-use redeem — this is the cheap front door.
+ */
+export function stateLooksWellFormed(state: string | null): state is string {
+    return typeof state === 'string' && /^[0-9a-f]{32,}$/i.test(state);
+}
+
+/**
  * Where the callback is allowed to send the student back to.
  *
  * A request-supplied return path is an open redirect waiting to happen — Google
@@ -247,7 +259,7 @@ export function tokenRefreshBody(input: { refreshToken: string; clientId: string
  */
 export const DEFAULT_RETURN_PATH = '/timetable';
 
-const RETURN_PATH_RE = /^\/timetable(?:\/[A-Za-z0-9._~-]*)*$/;
+const RETURN_PATH_RE = /^\/timetable(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*$/;
 
 export function safeReturnPath(raw: unknown): string | null {
     if (typeof raw !== 'string') return null;
@@ -257,6 +269,10 @@ export function safeReturnPath(raw: unknown): string | null {
     if (candidate.startsWith('//') || candidate.startsWith('/\\') || candidate.startsWith('\\')) return null;
     if (/[^\x20-\x7e]/.test(candidate)) return null;
     if (/[?#]/.test(candidate)) return null;
+    // `/timetable/../admin` is still a relative path, and `new URL` resolves it to
+    // somewhere we never sanctioned, so dot-segments are out even though the
+    // character class would otherwise allow them.
+    if (candidate.includes('..')) return null;
     if (!RETURN_PATH_RE.test(candidate)) return null;
     return candidate;
 }

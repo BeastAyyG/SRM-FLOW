@@ -12,7 +12,7 @@ import {
     demoSyncSummary,
     isDemoMode,
 } from '@/lib/timetable/demo';
-import { findConflicts, describeConflict } from '@/lib/timetable/conflicts';
+import { findConflicts, describeConflict, type Conflict } from '@/lib/timetable/conflicts';
 import { buildIcs } from '@/lib/timetable/ics';
 import { parseIcsFile } from '@/lib/timetable/ics-parse';
 import { parseTimetableCsv } from '@/lib/timetable/csv';
@@ -87,6 +87,32 @@ export async function validateCourseFieldAction(
     return message ? { field, message } : null;
 }
 
+/**
+ * Conflicts are returned twice on purpose: the sentences the banner reads out, and
+ * the ids/rows the grid highlights. Deriving the second from the first by matching
+ * names would be guesswork, and the pair is already in the `Conflict` object.
+ */
+function conflictView(subjects: readonly Conflict[]): { texts: string[]; ids: string[] } {
+    const ids = new Set<string>();
+    for (const conflict of subjects) {
+        ids.add(conflict.a);
+        ids.add(conflict.b);
+    }
+    return { texts: subjects.map(describeConflict), ids: [...ids] };
+}
+
+function previewConflictRows(subjects: readonly Conflict[], prefix: string): number[] {
+    const rows = new Set<number>();
+    for (const conflict of subjects) {
+        for (const id of [conflict.a, conflict.b]) {
+            if (!id.startsWith(prefix)) continue;
+            const index = Number(id.slice(prefix.length));
+            if (!Number.isNaN(index)) rows.add(index);
+        }
+    }
+    return [...rows].sort((a, b) => a - b);
+}
+
 export interface TimetableSnapshot {
     courses: StoredCourse[];
     records: CourseSyncRecordView[];
@@ -96,6 +122,8 @@ export interface TimetableSnapshot {
     /** What the next sync would do, computed locally, shown before it is run. */
     planSummary: string;
     conflicts: string[];
+    /** The courses behind those sentences, so the grid can mark them. */
+    conflictIds: string[];
     demo: boolean;
     banner: string | null;
 }
@@ -106,6 +134,7 @@ export async function getTimetableAction(): Promise<TimetableActionResult<Timeta
         if (isDemoMode()) {
             const courses = demoCourses();
             const records = demoRecords(courses, false);
+            const demoConflicts = conflictView(findConflicts(courses.map((c) => ({ id: c.id, draft: c }))));
             return ok<TimetableSnapshot>({
                 courses,
                 records: records.map(toCourseSyncView),
@@ -113,7 +142,8 @@ export async function getTimetableAction(): Promise<TimetableActionResult<Timeta
                 termStart: courses[0].termStart,
                 termEnd: courses[0].termEnd,
                 planSummary: describePlan(planSync(courses.map(toPlannable), records)),
-                conflicts: findConflicts(courses.map((c) => ({ id: c.id, draft: c }))).map(describeConflict),
+                conflicts: demoConflicts.texts,
+                conflictIds: demoConflicts.ids,
                 demo: true,
                 banner: DEMO_BANNER,
             }, true);
@@ -131,6 +161,7 @@ export async function getTimetableAction(): Promise<TimetableActionResult<Timeta
         ]);
 
         const fallback = defaultTermWindow();
+        const conflicts = conflictView(findConflicts(courses.map((c) => ({ id: c.id, draft: c }))));
         return ok<TimetableSnapshot>({
             courses,
             records: records.map(toCourseSyncView),
@@ -138,7 +169,8 @@ export async function getTimetableAction(): Promise<TimetableActionResult<Timeta
             termStart: settings.termStart ?? fallback.termStart,
             termEnd: settings.termEnd ?? fallback.termEnd,
             planSummary: describePlan(planSync(courses.map(toPlannable), records)),
-            conflicts: findConflicts(courses.map((c) => ({ id: c.id, draft: c }))).map(describeConflict),
+            conflicts: conflicts.texts,
+            conflictIds: conflicts.ids,
             demo: false,
             banner: null,
         });
@@ -150,21 +182,31 @@ export interface CapturePreview {
     drafts: CourseDraft[];
     warnings: string[];
     conflicts: string[];
+    /** Which rows of `drafts` the conflicts are about, so the editor can mark them. */
+    conflictRows: number[];
     /** Never empty: the review step is mandatory for every capture path. */
     notice: string;
 }
 
 const CAPATION_NOTICE = 'Check every row before saving. An extraction is a guess, not an answer.';
 
+/** Preview rows have no id yet, so conflicts address them through this stable prefix. */
+const PREVIEW_ID_PREFIX = 'preview-row-';
+
 /** Shared by all three capture paths: parse, validate, preview. Nothing is saved here. */
 function previewOf(source: CourseSource, drafts: readonly CourseDraft[], warnings: readonly string[]): CapturePreview {
     const validation = validateDrafts(drafts);
-    const conflicts = findConflicts(validation.drafts.map((draft, index) => ({ id: `preview-${index}`, draft }))).map(describeConflict);
+    const rows = validation.drafts.length > 0 ? validation.drafts : drafts.map((d) => d);
+    const found = validation.drafts.length > 0
+        ? findConflicts(rows.map((draft, index) => ({ id: `${PREVIEW_ID_PREFIX}${index}`, draft })))
+        : findConflicts(drafts.map((draft, index) => ({ id: `${PREVIEW_ID_PREFIX}${index}`, draft })));
+    const conflicts = conflictView(found);
     return {
         source,
-        drafts: validation.drafts.length > 0 ? validation.drafts : drafts.map((d) => d),
+        drafts: rows,
         warnings: [...warnings, ...validation.warnings],
-        conflicts,
+        conflicts: conflicts.texts,
+        conflictRows: previewConflictRows(found, PREVIEW_ID_PREFIX),
         notice: CAPATION_NOTICE,
     };
 }

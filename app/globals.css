@@ -751,14 +751,17 @@ a.btn-ghost:active,
    ======================================== */
 
 /*
- * `.glass-card` is the app's translucent chrome: toolbar, sheet, console. It is
- * defined once here so every surface that uses the material gets the same
- * answer when a reader turns transparency off or asks for more contrast, rather
- * than each page deciding for itself. The two queries are separate because they
- * are separate requests: one is about blur, the other about legibility.
+ * The translucent surfaces — `.glass-card*` for cards and sheets, `.chrome-translucent`
+ * for the persistent console bar, `.surface-adaptive` for the timetable's own panels — are
+ * defined once here so every surface that uses a material gets the same answer when a reader
+ * turns transparency off or asks for more contrast, rather than each page deciding for itself.
+ * Tailwind has no `prefers-reduced-transparency` or `prefers-contrast` variant to do this in the
+ * markup. The two queries stay separate because they are separate requests: one is about blur,
+ * the other about legibility.
  */
 @media (prefers-reduced-transparency: reduce) {
 
+  .surface-adaptive,
   .glass-card,
   .glass-card-static,
   .glass-card-interactive,
@@ -772,6 +775,7 @@ a.btn-ghost:active,
 
 @media (prefers-contrast: more) {
 
+  .surface-adaptive,
   .glass-card,
   .glass-card-static,
   .glass-card-interactive,

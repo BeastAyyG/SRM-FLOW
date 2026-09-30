@@ -174,6 +174,21 @@ describe('type', () => {
     });
 });
 
+describe('the emergency surface', () => {
+    it('speaks the token palette, because its ground changes with the theme', () => {
+        // `.surface-translucent` is 82% of --bg-surface: #27272A at night, #FFFFFF by day. The
+        // banner carried text-white for its title and text-red-100 for its body, so the one
+        // message in the app that must never be missed went unread for a reader who picked the
+        // light theme. A surface that moves has to be painted with tokens that move with it.
+        const banner = readFileSync(join(process.cwd(), 'components', 'emergency-alert-banner.tsx'), 'utf8');
+        expect(banner).toContain('surface-translucent');
+        expect(banner).not.toMatch(/\b(?:text|bg|border|ring|shadow|fill)-(?:white|black)(?:\/\d+)?\b/);
+        expect(banner).not.toMatch(/(?:bg|text|border|ring|from|to|shadow)-(?:neutral|slate|gray|zinc|red|orange|amber|yellow|green|emerald|teal|cyan|sky|blue|indigo|purple|rose)-\d/);
+        expect(banner).toMatch(/text-\[var\(--text-primary\)\]/);
+        expect(banner).toMatch(/text-\[var\(--text-secondary\)\]/);
+    });
+});
+
 describe('feedback that does not take the page over', () => {
     it('never reports an action result through a native modal', () => {
         // alert() stops the page, is not the app's material, and describes the outcome from

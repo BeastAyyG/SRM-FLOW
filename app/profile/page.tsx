@@ -154,7 +154,7 @@ export default function ProfilePage() {
                             <li key={user.rank} className={cn("flex items-center gap-3 p-2.5 rounded-lg transition-colors", index < 3 ? "bg-[var(--warning-bg)]" : "hover:bg-[var(--bg-hover)]")}>
                                 <div className={cn(
                                     "w-7 h-7 rounded-md flex items-center justify-center font-semibold text-xs",
-                                    index === 0 ? "bg-[var(--warning)] text-black" : index === 1 ? "bg-gray-400 text-white" : index === 2 ? "bg-amber-700 text-white" : "bg-[var(--bg-surface)] text-[var(--text-muted)]"
+                                    index === 0 ? "bg-[var(--medal-gold-bg)] text-[var(--medal-gold-text)]" : index === 1 ? "bg-[var(--medal-silver-bg)] text-[var(--medal-silver-text)]" : index === 2 ? "bg-[var(--medal-bronze-bg)] text-[var(--medal-bronze-text)]" : "bg-[var(--bg-surface)] text-[var(--text-muted)]"
                                 )}>
                                     {index === 0 ? <Crown className="w-3.5 h-3.5" /> : user.rank}
                                 </div>

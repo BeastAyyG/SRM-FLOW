@@ -121,6 +121,16 @@ const PAIRINGS: readonly Pairing[] = [
     // the light theme used to fail at 2.52:1 with the dark-theme #F87171 carried over unchanged.
     { fg: '--brand-lighter', bg: '--bg-deep', used: 'officer nav hover, 14px semibold' },
 
+    // Medal fills carry their own text token, because the metal flips direction between themes:
+    // a light gold needs dark digits, a dark gold needs white. --warning turned #B45309 in light
+    // mode and the old `text-black` on it fell below AA - the regression these tokens exist to
+    // prevent, which is why the pairing is asserted rather than trusted.
+    { fg: '--medal-gold-text', bg: '--medal-gold-bg', used: 'rank 1 medal on the leaderboard' },
+    { fg: '--medal-silver-text', bg: '--medal-silver-bg', used: 'rank 2 medal' },
+    { fg: '--medal-bronze-text', bg: '--medal-bronze-bg', used: 'rank 3 medal' },
+    // The FIXED ribbon on a feed card: the token pair flips together in each theme.
+    { fg: '--bg-pure', bg: '--success', used: 'FIXED ribbon on a resolved card' },
+
     // The primary action is white on the brand gradient; both ends of the gradient are checked.
     { fg: '#ffffff', bg: '--brand', used: '.btn-primary label', large: true },
     { fg: '#ffffff', bg: '--brand-dark', used: '.btn-primary label at the gradient end', large: true },

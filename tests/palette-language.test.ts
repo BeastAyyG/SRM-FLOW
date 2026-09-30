@@ -18,13 +18,7 @@ import { join } from 'path';
 const RAW = /(?:bg|text|border|ring|from|to|shadow)-(?:neutral|slate|gray|zinc)-\d/g;
 
 /** Files still carrying a raw neutral palette, with the count at the time of writing. */
-const ALLOWED = new Map<string, number>([
-    ['app/profile/page.tsx', 1],
-    ['components/feed/report-card.tsx', 3],
-    ['components/map/index.tsx', 2],
-    ['components/map/map-view.tsx', 2],
-    ['components/ui/badge.tsx', 8],
-]);
+const ALLOWED = new Map<string, number>([]);
 
 function tsxFiles(dir: string): string[] {
     return readdirSync(dir).flatMap((entry) => {
@@ -56,15 +50,27 @@ describe('one design language', () => {
             const files = statSync(abs).isDirectory() ? tsxFiles(abs) : [abs];
             for (const file of files) {
                 const relative = file.slice(process.cwd().length + 1).replaceAll('\\', '/');
-                // components/feed still carries report-card, which is on the allowlist below.
-                if (ALLOWED.has(relative)) continue;
+                    if (ALLOWED.has(relative)) continue; // empty: nothing is exempt
                 const hits = readFileSync(file, 'utf8').match(RAW) ?? [];
                 expect(hits, `${relative} uses a raw neutral palette: ${hits.join(', ')}`).toEqual([]);
             }
         }
     });
 
-    it('shrinks or holds the legacy allowlist, never grows', () => {
+    it('covers the whole app, not just the files this build touched', () => {
+        // The ratchet only means something if it looks everywhere. A raw neutral introduced in a
+        // file nobody thought about would otherwise pass.
+        const offenders: string[] = [];
+        for (const file of [...tsxFiles(join(process.cwd(), 'app')), ...tsxFiles(join(process.cwd(), 'components'))]) {
+            const relative = file.slice(process.cwd().length + 1).replaceAll('\\', '/');
+            if (relative.endsWith('.test.ts') || relative.endsWith('.test.tsx')) continue;
+            const hits = readFileSync(file, 'utf8').match(RAW) ?? [];
+            if (hits.length) offenders.push(`${relative}: ${hits.slice(0, 3).join(', ')}`);
+        }
+        expect(offenders, 'raw neutral palette reintroduced').toEqual([]);
+    });
+
+    it('keeps the legacy allowlist empty unless a file is deliberately exempted', () => {
         for (const [relative, recorded] of ALLOWED) {
             const path = join(process.cwd(), relative);
             if (!statSync(path, { throwIfNoEntry: false })) {

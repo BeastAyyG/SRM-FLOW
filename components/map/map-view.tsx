@@ -88,8 +88,8 @@ export default function MapView({ reports, center, onMarkerClick, isVisible = tr
                     >
                         <Popup>
                             <div className="font-medium">{report.category}</div>
-                            <div className="text-xs text-neutral-500">Severity: {report.severity}/10</div>
-                            <div className="text-xs text-neutral-400">{report.status}</div>
+                            <div className="text-xs text-[var(--text-muted)]">Severity: {report.severity}/10</div>
+                            <div className="text-xs text-[var(--text-subtle)]">{report.status}</div>
                         </Popup>
                     </Marker>
                 ))}

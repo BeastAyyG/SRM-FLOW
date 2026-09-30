@@ -89,6 +89,20 @@
   --success-text: #6EE7B7;
   /* Emerald-300 — 7.66:1 on the success tint */
   --info-text: #93C5FD;
+
+  /*
+   * Ranking medals. A fill cannot reuse the accent text token, because the text that reads on a
+   * light gold is dark and the text that reads on a dark gold is white - so the pair travels
+   * together per theme. In light mode --warning becomes #B45309, which with black text measured
+   * below AA: that combination was a real regression introduced by re-deriving the accents, and
+   * these tokens exist so the medal keeps its metal without inheriting it.
+   */
+  --medal-gold-bg: #F59E0B;
+  --medal-gold-text: #18181B;
+  --medal-silver-bg: #A1A1AA;
+  --medal-silver-text: #18181B;
+  --medal-bronze-bg: #B45309;
+  --medal-bronze-text: #FFFFFF;
   /* Blue-300 — 6.83:1 on the info tint */
 
   /* Glass Effects - REMOVED for Brutalism (Solid High Contrast) */
@@ -174,6 +188,12 @@
   --warning-text: #92400E;
   --success-text: #065F46;
   --info-text: #1D4ED8;
+  --medal-gold-bg: #B45309;
+  --medal-gold-text: #FFFFFF;
+  --medal-silver-bg: #52525B;
+  --medal-silver-text: #FFFFFF;
+  --medal-bronze-bg: #7C2D12;
+  --medal-bronze-text: #FFFFFF;
 }
 
 @theme inline {

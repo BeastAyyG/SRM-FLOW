@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 export const MapView = dynamic(
     () => import("./map-view"),
     {
-        loading: () => <div className="h-full w-full bg-neutral-100 animate-pulse flex items-center justify-center text-neutral-400">Loading Map...</div>,
+        loading: () => <div className="h-full w-full bg-[var(--bg-elevated)] animate-pulse flex items-center justify-center text-[var(--text-subtle)]">Loading Map...</div>,
         ssr: false
     }
 );

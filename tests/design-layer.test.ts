@@ -90,3 +90,28 @@ describe('wayfinding', () => {
         expect(layout).toMatch(/<main\s+id="main"/);
     });
 });
+
+describe('chrome material', () => {
+    it('gives the persistent app bar a real translucent material', () => {
+        // A Tailwind opacity modifier on an arbitrary custom-property colour
+        // (`bg-[var(--bg-deep)]/90`) compiles to nothing at all, so the bar reads as translucent
+        // in the source and opaque in the browser. The class form is asserted instead.
+        const rule = css.match(/\.chrome-translucent\s*\{[^}]*\}/)?.[0] ?? '';
+        expect(rule).toContain('color-mix');
+        expect(rule).toMatch(/backdrop-filter: blur\(\d+px\)/);
+    });
+
+    it('does not let the officer console invent its own palette', () => {
+        const officer = readFileSync(join(process.cwd(), 'app', 'officer', 'layout.tsx'), 'utf8');
+        expect(officer).not.toMatch(/bg-slate-|text-slate-|border-slate-|bg-red-700/);
+        expect(officer).toContain('var(--bg-pure)');
+    });
+
+    it('names every officer section distinctly in the phone bar', () => {
+        const nav = readFileSync(join(process.cwd(), 'components', 'officer', 'officer-nav.tsx'), 'utf8');
+        const shorts = [...nav.matchAll(/short: "([^"]+)"/g)].map((m) => m[1]);
+        expect(shorts.length).toBeGreaterThan(3);
+        expect(new Set(shorts).size, 'two officer sections share a mobile label').toBe(shorts.length);
+        expect(shorts).toContain('Disputes');
+    });
+});

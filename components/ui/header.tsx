@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useTheme } from "@/lib/theme-context";
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n";
-import { Sun, Moon, LogIn, Shield, BarChart3, Menu, Globe, Zap, User, X, ShoppingBag, Ticket } from "lucide-react";
+import { Sun, Moon, LogIn, Shield, BarChart3, Menu, Globe, Zap, User, X, ShoppingBag, Ticket, Backpack, CalendarDays, Radar } from "lucide-react";
 import { useState } from "react";
-// import { cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { NotificationsDropdown } from "@/components/ui/notifications-dropdown";
 
 // Separate apps, linked rather than ported. Campus Swap handles buying, selling and renting;
@@ -16,18 +17,37 @@ const EXTERNAL_APPS = [
     { href: "https://queueless-beta.vercel.app", label: "Queue Token", icon: Ticket },
 ];
 
+/**
+ * The in-app destinations. Lost & Found, Timetable and Track were built as part of this campus
+ * product and were reachable only by typing the URL — a reader with no link cannot know the app
+ * has them, and "where can I go?" is half of wayfinding.
+ *
+ * Labels name the contents, not the section: "Track a report" says what the page is for, where a
+ * generic "Tools" or "More" would not.
+ */
+const NAV_LINKS = [
+    { href: "/", label: "Feed", icon: Zap },
+    { href: "/lost-found", label: "Lost & Found", icon: Backpack },
+    { href: "/timetable", label: "Timetable", icon: CalendarDays },
+    { href: "/track", label: "Track a report", icon: Radar },
+    { href: "/analytics", label: "Analytics", icon: BarChart3 },
+    { href: "/officer", label: "Officer", icon: Shield },
+    { href: "/profile", label: "Profile", icon: User },
+];
+
+/** The root is only active on itself; every other section is active for its subtree. */
+function isCurrentSection(pathname: string, href: string): boolean {
+    return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function Header() {
     const { theme, toggleTheme } = useTheme();
     const { user } = useAuth();
     const { language, setLanguage } = useI18n();
+    const pathname = usePathname();
     const [menuOpen, setMenuOpen] = useState(false);
 
-    const navLinks = [
-        { href: "/", label: "Feed" },
-        { href: "/analytics", label: "Analytics", icon: BarChart3 },
-        { href: "/officer", label: "Officer" },
-        { href: "/profile", label: "Profile", icon: User },
-    ];
+    const navLinks = NAV_LINKS;
 
     return (
         <header className="sticky top-0 z-50 px-4 py-4 bg-[var(--bg-deep)]">
@@ -51,16 +71,23 @@ export function Header() {
 
                     {/* Desktop Nav */}
                     <div className="hidden md:flex items-center gap-1">
-                        {navLinks.map(link => (
-                            <Link
-                                key={link.href}
-                                href={link.href}
-                                className="btn-ghost text-sm"
-                            >
-                                {link.icon && <link.icon className="w-4 h-4" aria-hidden="true" />}
-                                {link.label}
-                            </Link>
-                        ))}
+                        {navLinks.map(link => {
+                            const current = isCurrentSection(pathname, link.href);
+                            return (
+                                <Link
+                                    key={link.href}
+                                    href={link.href}
+                                    aria-current={current ? "page" : undefined}
+                                    className={cn(
+                                        "btn-ghost text-sm",
+                                        current && "text-[var(--text-primary)] bg-[var(--bg-hover)]"
+                                    )}
+                                >
+                                    <link.icon className="w-4 h-4" aria-hidden="true" />
+                                    {link.label}
+                                </Link>
+                            );
+                        })}
                         {EXTERNAL_APPS.map(app => (
                             <a
                                 key={app.href}
@@ -149,18 +176,27 @@ export function Header() {
                         className="md:hidden border-t border-[var(--glass-border)] py-2 animate-fade-in"
                         role="menu"
                     >
-                        {navLinks.map(link => (
-                            <Link
-                                key={link.href}
-                                href={link.href}
-                                className="flex items-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition-colors"
-                                onClick={() => setMenuOpen(false)}
-                                role="menuitem"
-                            >
-                                {link.icon && <link.icon className="w-4 h-4" aria-hidden="true" />}
-                                {link.label}
-                            </Link>
-                        ))}
+                        {navLinks.map(link => {
+                            const current = isCurrentSection(pathname, link.href);
+                            return (
+                                <Link
+                                    key={link.href}
+                                    href={link.href}
+                                    className={cn(
+                                        "flex items-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-colors",
+                                        current
+                                            ? "text-[var(--text-primary)] bg-[var(--bg-hover)]"
+                                            : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                                    )}
+                                    onClick={() => setMenuOpen(false)}
+                                    role="menuitem"
+                                    aria-current={current ? "page" : undefined}
+                                >
+                                    <link.icon className="w-4 h-4" aria-hidden="true" />
+                                    {link.label}
+                                </Link>
+                            );
+                        })}
                         {EXTERNAL_APPS.map(app => (
                             <a
                                 key={app.href}

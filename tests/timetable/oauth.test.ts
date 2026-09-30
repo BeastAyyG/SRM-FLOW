@@ -315,7 +315,7 @@ describe('consent screen copy', () => {
         expect(lines.join(' ')).toContain('my.name@gmail.com');
         expect(lines.join(' ')).toContain('5 recurring class events');
         expect(lines.join(' ')).toMatch(/disconnect at any time/);
-        expect(lines.join(' ')).toMatch(/deletes exactly the events Dhaal created/);
+        expect(lines.join(' ')).toMatch(/deletes exactly the events SRM FLOW created/);
     });
 
     it('copes with an empty timetable without a nonsense sentence', () => {

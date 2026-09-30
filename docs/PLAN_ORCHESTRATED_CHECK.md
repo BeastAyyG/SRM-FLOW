@@ -1,7 +1,7 @@
 # PLAN: Final System Verification
 
 ## 1. Objective
-Perform a comprehensive check of the Dhaal application to ensure the recent "Gas Leak" and "Fire" reports are correctly represented, anonymous reporting is structurally sound, and the logo integration is consistent.
+Perform a comprehensive check of the SRM FLOW application to ensure the recent "Gas Leak" and "Fire" reports are correctly represented, anonymous reporting is structurally sound, and the logo integration is consistent.
 
 ## 2. Orchestration Tasks
 

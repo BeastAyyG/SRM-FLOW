@@ -162,7 +162,7 @@ export function ShareButton({
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = url;
-            link.download = `dhaal-${category.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
+            link.download = `srm-flow-${category.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
             link.click();
             // Releasing the object URL on the next tick keeps the download from being
             // revoked before the browser has started it.
@@ -224,7 +224,7 @@ export function ShareButton({
 
                             <button
                                 onClick={() => {
-                                    window.open(`https://wa.me/?text=Check out this issue on Dhaal: ${shareUrl}`, "_blank");
+                                    window.open(`https://wa.me/?text=Check out this issue on SRM FLOW: ${shareUrl}`, "_blank");
                                 }}
                                 className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-green-500/10 hover:text-green-500 transition-colors text-left text-sm"
                             >

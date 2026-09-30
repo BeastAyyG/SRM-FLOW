@@ -1,4 +1,4 @@
-# Dhaal v2 — Parallel Work Briefs
+# SRM FLOW v2 — Parallel Work Briefs
 
 Two workers, two git worktrees, one repo. This directory is the contract.
 

@@ -300,6 +300,6 @@ export function consentSummary(input: { calendarLabel: string; courseCount: numb
         `Calendar being written to: ${input.calendarLabel || 'your primary Google Calendar'}.`,
         `What gets created: ${input.courseCount} recurring class event${input.courseCount === 1 ? '' : 's'} covering ${days}.`,
         'Nothing else in your calendar is read, and no existing events are changed.',
-        'You can disconnect at any time; disconnecting deletes exactly the events Dhaal created and nothing else.',
+        'You can disconnect at any time; disconnecting deletes exactly the events SRM FLOW created and nothing else.',
     ];
 }

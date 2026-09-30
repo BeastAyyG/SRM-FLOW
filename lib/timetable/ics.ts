@@ -158,7 +158,7 @@ export function buildEventDescription(draft: CourseDraft): string {
     if (draft.code.trim()) bits.push(`Course code: ${draft.code.trim()}`);
     bits.push(`Kind: ${draft.kind}`);
     bits.push(`Term: ${draft.termStart} to ${draft.termEnd}`);
-    bits.push('Synced from Dhaal (SRM AP timetable).');
+    bits.push('Synced from SRM FLOW (SRM AP timetable).');
     return bits.join('\n');
 }
 
@@ -195,7 +195,7 @@ export function buildEventPayload(input: IcsEventInput): Record<string, unknown>
         start: { dateTime: start, timeZone: TIMETABLE_TIMEZONE },
         end: { dateTime: end, timeZone: TIMETABLE_TIMEZONE },
         recurrence: [`RRULE:${rruleForDraft(draft)}`],
-        source: { title: 'Dhaal — SRM AP timetable' },
+        source: { title: 'SRM FLOW — SRM AP timetable' },
         // No reminders are set here on purpose: Google's own defaults own them.
         // Building reminder delivery in-app is explicitly out of scope.
         reminders: { useDefault: true },

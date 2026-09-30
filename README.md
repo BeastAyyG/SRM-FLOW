@@ -1,8 +1,8 @@
-# 🛡️ Dhaal - Civic Shield
+# 🛡️ SRM FLOW - Civic Shield
 
 **AI-Powered Civic Reporting & Response System**
 
-Dhaal is a next-generation civic grievance redressal platform. It empowers citizens to report infrastructure issues (potholes, garbage, fire, etc.) using instant image analysis and bilingual voice commands. It leverages **Google Gemini 1.5 Flash** for intelligent categorization and **Supabase** for real-time data sync.
+SRM FLOW is a next-generation civic grievance redressal platform. It empowers citizens to report infrastructure issues (potholes, garbage, fire, etc.) using instant image analysis and bilingual voice commands. It leverages **Google Gemini 1.5 Flash** for intelligent categorization and **Supabase** for real-time data sync.
 
 ![Banner](/public/banner.png) 
 *(Please add a banner image here)*
@@ -12,7 +12,7 @@ Dhaal is a next-generation civic grievance redressal platform. It empowers citiz
 ## 🚀 Key Features
 
 - **📸 AI-Powered Reporting:** Upload an image, and Gemini AI automatically detects the category (e.g., "Fire", "Pothole"), writes the description, and assigns a severity score (1-10).
-- **🎙️ Bilingual Voice Input:** Speak in **Hindi or English** to report issues. Dhaal understands context (e.g., "Yahan aag lagi hai" -> Fire Emergency).
+- **🎙️ Bilingual Voice Input:** Speak in **Hindi or English** to report issues. SRM FLOW understands context (e.g., "Yahan aag lagi hai" -> Fire Emergency).
 - **📍 Real-Time Map:** Interactive heatmap showing active reports with severity-coded markers.
 - **💬 WhatsApp Integration:** Floating action button for instant reporting via WhatsApp.
 - **🛡️ Community Defense:** Gamification system where users earn "Karma Points" for verified reports. Upvoting system for community validation.

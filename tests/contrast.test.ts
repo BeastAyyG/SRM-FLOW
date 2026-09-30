@@ -116,7 +116,7 @@ const PAIRINGS: readonly Pairing[] = [
     { fg: '--critical-text', bg: '--error-bg', bgTintOver: '--bg-surface', used: 'critical badge' },
 
     // Large type and bold display sizes: 3:1 floor.
-    { fg: '--brand-light', bg: '--bg-deep', used: 'Dhaal Official wordmark, 18px bold', large: true },
+    { fg: '--brand-light', bg: '--bg-deep', used: 'SRM FLOW Official wordmark, 18px bold', large: true },
     // 14px semibold is NOT large text, so this one is held to 4.5:1 — and that is the pairing
     // the light theme used to fail at 2.52:1 with the dark-theme #F87171 carried over unchanged.
     { fg: '--brand-lighter', bg: '--bg-deep', used: 'officer nav hover, 14px semibold' },

@@ -1,7 +1,7 @@
 # v0.2.0 - Officials Access & Public Timeline
 
 ### 🚨 Major Feature Update: The Officials Console
-This release introduces the **Dhaal Officials Interface**, a dedicated workspace for government officials to respond to citizen reports.
+This release introduces the **SRM FLOW Officials Interface**, a dedicated workspace for government officials to respond to citizen reports.
 
 #### 🚀 New Features
 *   **Officials Work Console**: A dedicated, secure dashboard (`/officer`) for verifying and resolving issues.

@@ -1,4 +1,4 @@
-# Dhaal (Civic Shield): Project Report
+# SRM FLOW (Civic Shield): Project Report
 
 **GitHub Repository:** `https://github.com/BeastAyyG/Dhaalv2`
 
@@ -6,15 +6,15 @@
 
 ## 1. Executive Summary
 
-**Dhaal** is a next-generation civic grievance redressal platform designed to bridge the communication gap between citizens and municipal authorities. By leveraging **Generative AI (Gemini 1.5 Flash)** and **Voice Technology**, Dhaal automates the classification, prioritization, and geolocation of civic issues. The project addresses the critical need for a faster, more accessible, and transparent system for reporting infrastructure failures like potholes, garbage dumps, and fire hazards.
+**SRM FLOW** is a next-generation civic grievance redressal platform designed to bridge the communication gap between citizens and municipal authorities. By leveraging **Generative AI (Gemini 1.5 Flash)** and **Voice Technology**, SRM FLOW automates the classification, prioritization, and geolocation of civic issues. The project addresses the critical need for a faster, more accessible, and transparent system for reporting infrastructure failures like potholes, garbage dumps, and fire hazards.
 
-This report details the motivation, architectural design, implementation, and future potential of Dhaal.
+This report details the motivation, architectural design, implementation, and future potential of SRM FLOW.
 
 ---
 
 ## 2. Introduction
 
-Rapid urbanization has led to increasing civic challenges, yet the mechanisms for reporting these issues remain archaic. Traditional helplines are often unresponsive, and existing apps are text-heavy, creating a barrier for the digital illiterate. Dhaal aims to solve this by introducing a **"See it, Say it, Solve it"** approach, where users can report issues using just an image or a voice command in their native language (e.g., Hindi).
+Rapid urbanization has led to increasing civic challenges, yet the mechanisms for reporting these issues remain archaic. Traditional helplines are often unresponsive, and existing apps are text-heavy, creating a barrier for the digital illiterate. SRM FLOW aims to solve this by introducing a **"See it, Say it, Solve it"** approach, where users can report issues using just an image or a voice command in their native language (e.g., Hindi).
 
 ---
 
@@ -33,7 +33,7 @@ To use **AI** to simplify input (Image/Voice) and **Machine Learning** to filter
 
 ## 4. Proposed Solution & Architecture
 
-Dhaal operates on a **modern web architecture** focusing on mobile-first usability and AI integration.
+SRM FLOW operates on a **modern web architecture** focusing on mobile-first usability and AI integration.
 
 ### High-Level Architecture:
 1.  **Input Layer:**
@@ -61,7 +61,7 @@ Users simply upload a photo. The system uses **Gemini AI** to:
 *   Assign a severity score (e.g., 8/10 for Fire, 3/10 for Graffiti).
 
 ### 🎙️ Bilingual Voice Reporting
-Recognizing the linguistic diversity of India, Dhaal supports **Hindi and English** voice input. A user can simply say *"Yahan bohot kachra hai"* (There is a lot of garbage here), and the system detects the keyword "Kachra" to categorize it as "Garbage".
+Recognizing the linguistic diversity of India, SRM FLOW supports **Hindi and English** voice input. A user can simply say *"Yahan bohot kachra hai"* (There is a lot of garbage here), and the system detects the keyword "Kachra" to categorize it as "Garbage".
 
 ### 📍 Live Geospatial Map
 A real-time heatmap powered by **Leaflet Maps** visualizes issues. Markers are color-coded by severity:
@@ -70,7 +70,7 @@ A real-time heatmap powered by **Leaflet Maps** visualizes issues. Markers are c
 *   🟢 **Green:** Minor (Litter)
 
 ### 💬 WhatsApp Integration
-Recognizing that not everyone wants to install an app, Dhaal includes a **floating WhatsApp button** that pre-fills a message with location data, allowing instant reporting via the world's most popular chat app.
+Recognizing that not everyone wants to install an app, SRM FLOW includes a **floating WhatsApp button** that pre-fills a message with location data, allowing instant reporting via the world's most popular chat app.
 
 ### 🛡️ Community Defense (Gamification)
 To encourage participation, users earn **Karma Points (XP)** for every verified report. A leaderboard fosters a sense of competition and civic duty. Other users can **"Upvote"** reports to verify their authenticity.
@@ -122,6 +122,6 @@ The UI utilizes a **"Glassmorphism"** aesthetic effectively in Dark Mode, ensuri
 
 ## 9. Conclusion
 
-Dhaal is more than just an app; it is a **technological intervention** in civic governance. By lowering the barrier to entry for reporting and increasing the quality of data for authorities, Dhaal creates a positive feedback loop that leads to safer, cleaner, and smarter cities.
+SRM FLOW is more than just an app; it is a **technological intervention** in civic governance. By lowering the barrier to entry for reporting and increasing the quality of data for authorities, SRM FLOW creates a positive feedback loop that leads to safer, cleaner, and smarter cities.
 
 **GitHub Repository:** `[Insert GitHub Link]`

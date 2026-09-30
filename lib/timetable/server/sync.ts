@@ -157,7 +157,7 @@ export async function deleteCourseWithCleanup(
             // student can remove it by hand rather than being told it is clean.
             const message = error instanceof Error ? error.message : 'unknown';
             const removed = await removeCourse();
-            return { removedEvent: false, error: removed ? `The class was removed from Dhaal, but its calendar event was not: ${message}` : message };
+            return { removedEvent: false, error: removed ? `The class was removed from SRM FLOW, but its calendar event was not: ${message}` : message };
         }
     }
 

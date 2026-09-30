@@ -24,7 +24,7 @@ export default function OfficerLayout({ children }: { children: ReactNode }) {
                             {/* A wordmark, not a heading: the page underneath owns the <h1>, and
                                 two of them on one screen makes a screen reader's outline lie. */}
                             <p className="font-bold text-lg tracking-tight text-[var(--text-primary)] uppercase leading-none">
-                                Dhaal <span className="text-[var(--brand-light)]">Official</span>
+                                SRM FLOW <span className="text-[var(--brand-light)]">Official</span>
                             </p>
                             <p className="text-[10px] text-[var(--text-subtle)] font-mono tracking-[0.18em] uppercase">
                                 Response Console

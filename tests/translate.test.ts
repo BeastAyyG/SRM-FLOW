@@ -35,13 +35,13 @@ describe('translateAction', () => {
         // Setup mock response
         mockGenerateContent.mockResolvedValueOnce({
             response: {
-                text: () => 'My name is Dhaal'
+                text: () => 'My name is SRM FLOW'
             }
         });
 
-        const result = await translateAction('Mera naam Dhaal hai');
+        const result = await translateAction('Mera naam SRM FLOW hai');
         expect(mockGenerateContent).toHaveBeenCalled();
-        expect(result).toBe('My name is Dhaal');
+        expect(result).toBe('My name is SRM FLOW');
     });
 
     it('returns original text on error', async () => {

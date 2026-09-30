@@ -512,7 +512,7 @@ export async function buildIcsForDownloadAction(): Promise<TimetableActionResult
                 'Add at least one class with a weekday, a time and a term window.',
             );
         }
-        return ok({ text: ics, fileName: 'dhaal-timetable.ics', events: courses.length });
+        return ok({ text: ics, fileName: 'srm-flow-timetable.ics', events: courses.length });
     });
 }
 

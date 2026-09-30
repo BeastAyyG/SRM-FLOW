@@ -86,7 +86,7 @@ export function CaptureScreen({ initial, term }: CaptureScreenProps) {
             <header className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <nav aria-label="Breadcrumb" className="text-[0.6875rem] uppercase tracking-[0.09em] text-[var(--text-subtle)]">
-                        <Link href="/" className={`${FOCUS_CLASS} hover:text-[var(--text-muted)]`}>Dhaal</Link>
+                        <Link href="/" className={`${FOCUS_CLASS} hover:text-[var(--text-muted)]`}>SRM FLOW</Link>
                         <span aria-hidden="true"> / </span>
                         <Link href="/timetable" className={`${FOCUS_CLASS} hover:text-[var(--text-muted)]`}>Timetable</Link>
                         <span aria-hidden="true"> / </span>

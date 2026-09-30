@@ -87,7 +87,7 @@ export function GoogleConnect({
                 id="connect-heading"
                 hint={
                     connection.connected
-                        ? 'Dhaal can put your classes on this Google Calendar and update them when the timetable changes.'
+                        ? 'SRM FLOW can put your classes on this Google Calendar and update them when the timetable changes.'
                         : 'Your timetable works without Google: it is saved here, and you can download it as a calendar file any time. Connecting only adds live events.'
                 }
             >
@@ -125,7 +125,7 @@ export function GoogleConnect({
                     </dd>
                     <dt className="text-[var(--text-subtle)]">Since</dt>
                     <dd className="text-[var(--text-secondary)]">{connection.connectedAt?.slice(0, 10) ?? 'unknown'}</dd>
-                    <dt className="text-[var(--text-subtle)]">Dhaal created</dt>
+                    <dt className="text-[var(--text-subtle)]">SRM FLOW created</dt>
                     <dd className="text-[var(--text-secondary)]">
                         {eventCount} calendar event{eventCount === 1 ? '' : 's'}
                     </dd>
@@ -143,7 +143,7 @@ export function GoogleConnect({
             {connection.connected ? (
                 <div className="flex flex-col gap-2 border-t border-[var(--glass-border)] pt-3">
                     <p className="text-[0.75rem] leading-[1.45] text-[var(--text-muted)]">
-                        Disconnecting deletes the {eventCount} event{eventCount === 1 ? '' : 's'} Dhaal created, revokes
+                        Disconnecting deletes the {eventCount} event{eventCount === 1 ? '' : 's'} SRM FLOW created, revokes
                         our access at Google and forgets the tokens. Events you made yourself are not touched.
                     </p>
                     {confirming ? (
@@ -152,7 +152,7 @@ export function GoogleConnect({
                                 variant="primary"
                                 busy={busy}
                                 onClick={() => void disconnect()}
-                                ariaLabel="Confirm disconnect: remove the events Dhaal created and revoke access"
+                                ariaLabel="Confirm disconnect: remove the events SRM FLOW created and revoke access"
                             >
                                 Yes, disconnect and remove them
                             </ActionButton>
@@ -177,7 +177,7 @@ export function GoogleConnect({
                         {connection.demo ? 'Connect (simulated in demo)' : 'Connect Google Calendar'}
                     </ActionButton>
                     <p className="mt-2 text-[0.75rem] leading-[1.45] text-[var(--text-subtle)]">
-                        You will leave Dhaal for Google&apos;s consent screen, choose an account there, and come back to
+                        You will leave SRM FLOW for Google&apos;s consent screen, choose an account there, and come back to
                         this page. Nothing is written until the first sync.
                     </p>
                 </div>

@@ -7,7 +7,7 @@ import { campusClock } from '@/lib/timetable/week-view';
 export const metadata: Metadata = {
     title: 'Timetable',
     description:
-        'Your SRM AP week in Dhaal: classes by day with rooms and faculty, clash warnings, a .ics download, and live events on your Google Calendar.',
+        'Your SRM AP week in SRM FLOW: classes by day with rooms and faculty, clash warnings, a .ics download, and live events on your Google Calendar.',
 };
 
 /**

@@ -1,7 +1,7 @@
-# 🛡️ Dhaal - Civic Shield Presentation Slides
+# 🛡️ SRM FLOW - Civic Shield Presentation Slides
 
 > **Instructions:** Use the content below to create exactly **6 Slides**. 
-> **Footer Requirement:** Every slide MUST have the GitHub Link: `https://github.com/500ka/Dhaal`
+> **Footer Requirement:** Every slide MUST have the GitHub Link: `https://github.com/500ka/SRM FLOW`
 
 ---
 
@@ -9,7 +9,7 @@
 
 **[Center Alignment]**
 
-# **Dhaal (Civic Shield)**
+# **SRM FLOW (Civic Shield)**
 ### **AI-Powered Civic Reporting & Response System**
 
 **Team Name:** [Insert Team Name]
@@ -38,7 +38,7 @@ Citizen grievance reporting is currently **fragmented, slow, and unresponsive**.
 ## Slide 3: Solution Overview
 
 **Concept:**
-Dhaal is a **hyper-local, AI-first civic engagement platform** that bridges the gap between citizens and authorities.
+SRM FLOW is a **hyper-local, AI-first civic engagement platform** that bridges the gap between citizens and authorities.
 
 **Key Features:**
 1.  **📸 AI Analysis:** Automatically categorizes reports (Fire, Pothole, Garbage) and assigns severity (1-10) using Gemini 1.5 Flash.
@@ -91,7 +91,7 @@ A fully functional **PWA (Progressive Web App)** with:
 ## Slide 6: Conclusion and Future Scope
 
 **Conclusion:**
-Dhaal successfully demonstrates how **GenAI** can streamline civic governance. We reduced reporting time from **minutes to seconds** and added accessibility for millions of non-English speakers.
+SRM FLOW successfully demonstrates how **GenAI** can streamline civic governance. We reduced reporting time from **minutes to seconds** and added accessibility for millions of non-English speakers.
 
 **Future Scope:**
 1.  **Integration:** Connect APIs directly with Municipal Corporation (MCD/BMC).
@@ -101,4 +101,4 @@ Dhaal successfully demonstrates how **GenAI** can streamline civic governance. W
 
 **Thank You!**
 
-**GitHub Repository:** `https://github.com/500ka/Dhaal`
+**GitHub Repository:** `https://github.com/500ka/SRM FLOW`

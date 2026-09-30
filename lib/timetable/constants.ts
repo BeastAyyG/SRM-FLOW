@@ -68,8 +68,8 @@ export const ICS_NEWLINE = '\r\n';
 export const ICS_UID_SUFFIX = '@timetable.dhaal.app';
 
 /** Identifies our generated events to a human looking at their calendar. */
-export const ICS_PRODID = '-//Dhaal//SRM AP Timetable//EN';
-export const ICS_CALENDAR_NAME = 'SRM AP Timetable (Dhaal)';
+export const ICS_PRODID = '-//SRM FLOW//SRM AP Timetable//EN';
+export const ICS_CALENDAR_NAME = 'SRM AP Timetable (SRM FLOW)';
 
 /** Reserved names that must never appear in anything sent to a client. */
 export const FORBIDDEN_CLIENT_KEYS = [

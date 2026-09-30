@@ -57,14 +57,14 @@ export function Header() {
                     <Link
                         href="/"
                         className="flex items-center gap-3 group"
-                        aria-label="Dhaal - Home"
+                        aria-label="SRM FLOW - Home"
                     >
                         <div className="relative w-9 h-9">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src="/logo.png" alt="Dhaal Logo" className="w-full h-full object-contain" />
+                            <img src="/logo.png" alt="SRM FLOW Logo" className="w-full h-full object-contain" />
                         </div>
                         <div className="hidden sm:block">
-                            <span className="font-semibold text-lg text-[var(--text-primary)]">Dhaal</span>
+                            <span className="font-semibold text-lg text-[var(--text-primary)]">SRM FLOW</span>
                             <span className="block text-[10px] text-[var(--text-muted)] -mt-0.5 font-mono tracking-[0.14em]">SRM AP CAMPUS</span>
                         </div>
                     </Link>

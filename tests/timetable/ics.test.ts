@@ -236,7 +236,7 @@ describe('ICS document shape', () => {
     it('declares VERSION and PRODID before any component', () => {
         const lines = contentLines(buildIcs(inputs(), { generatedAt: GENERATED_AT }) as string);
         expect(lines[1]).toBe('VERSION:2.0');
-        expect(lines[2]).toBe('PRODID:-//Dhaal//SRM AP Timetable//EN');
+        expect(lines[2]).toBe('PRODID:-//SRM FLOW//SRM AP Timetable//EN');
     });
 
     it('returns null rather than an empty calendar', () => {

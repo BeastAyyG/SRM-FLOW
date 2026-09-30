@@ -114,7 +114,7 @@ function CourseEditor({
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
             <header>
                 <nav aria-label="Breadcrumb" className="text-[0.6875rem] uppercase tracking-[0.09em] text-[var(--text-subtle)]">
-                    <Link href="/" className={`${FOCUS_CLASS} hover:text-[var(--text-muted)]`}>Dhaal</Link>
+                    <Link href="/" className={`${FOCUS_CLASS} hover:text-[var(--text-muted)]`}>SRM FLOW</Link>
                     <span aria-hidden="true"> / </span>
                     <Link href="/timetable" className={`${FOCUS_CLASS} hover:text-[var(--text-muted)]`}>Timetable</Link>
                     <span aria-hidden="true"> / </span>

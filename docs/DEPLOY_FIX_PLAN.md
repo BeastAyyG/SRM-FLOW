@@ -59,7 +59,7 @@ This plan addresses the user's urgent need to fix the Vercel deployment ("get me
     *   **Task**: Create `web/app/actions/translate.ts` using Gemini.
     *   **Input**: Text string + target lang (English).
     *   **Output**: Translated string.
-    *   **Verify**: Unit test with "Mera naam Dhaal hai" -> "My name is Dhaal".
+    *   **Verify**: Unit test with "Mera naam SRM FLOW hai" -> "My name is SRM FLOW".
 
 6.  **Integrate Translation in UI**
     *   **Agent**: `frontend-specialist`

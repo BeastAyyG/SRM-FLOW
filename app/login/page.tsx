@@ -122,7 +122,7 @@ export default function LoginPage() {
                     <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-[var(--brand)] to-[var(--brand-light)] text-white rounded-2xl mb-4 shadow-xl shadow-[var(--brand)]/30">
                         <Shield className="w-10 h-10" />
                     </div>
-                    <h1 className="text-2xl font-bold text-[var(--text-primary)]">Welcome to Dhaal</h1>
+                    <h1 className="text-2xl font-bold text-[var(--text-primary)]">Welcome to SRM FLOW</h1>
                     <p className="text-[var(--text-muted)] mt-2">Aadhaar-verified civic reporting</p>
                 </div>
 

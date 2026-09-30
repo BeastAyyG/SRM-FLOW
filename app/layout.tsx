@@ -9,12 +9,12 @@ import { CURRENT_DOMAIN } from "@/lib/url-config";
 
 export const metadata: Metadata = {
   title: {
-    default: "Dhaal - SRM AP Campus Reporting",
-    template: "%s | Dhaal"
+    default: "SRM FLOW - SRM AP Campus Reporting",
+    template: "%s | SRM FLOW"
   },
   description: "AI-Powered Campus Reporting for SRM AP Kattankulathur. Report hostel water, mess food, gas leaks and other campus issues instantly with AI and Geo-tagging.",
-  applicationName: "Dhaal",
-  authors: [{ name: "Dhaal Team" }],
+  applicationName: "SRM FLOW",
+  authors: [{ name: "SRM FLOW Team" }],
   keywords: ["campus", "reporting", "ai", "SRM AP", "Kattankulathur", "facilities"],
   manifest: "/manifest.json",
   metadataBase: new URL(CURRENT_DOMAIN),
@@ -22,21 +22,21 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     url: CURRENT_DOMAIN,
-    title: "Dhaal - AI Campus Reporting for SRM AP",
+    title: "SRM FLOW - AI Campus Reporting for SRM AP",
     description: "Report a campus issue with a photo, get it routed to the officer who owns it, and follow it to a closed ticket with proof.",
-    siteName: "Dhaal",
+    siteName: "SRM FLOW",
     images: [
       {
         url: "/logo.png",
         width: 1200,
         height: 630,
-        alt: "Dhaal App Interface",
+        alt: "SRM FLOW App Interface",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Dhaal - SRM AP Campus Reporting",
+    title: "SRM FLOW - SRM AP Campus Reporting",
     description: "Report a campus issue with a photo and follow it to a closed ticket with proof.",
     images: ["/logo.png"],
     creator: "@dhaal_app",
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Dhaal",
+    title: "SRM FLOW",
   },
 };
 

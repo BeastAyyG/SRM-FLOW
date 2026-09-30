@@ -21,7 +21,7 @@ const CALLBACK_COPY: Record<string, { tone: 'ok' | 'error' | 'info'; message: st
     connected: {
         tone: 'ok',
         message: 'Google Calendar is connected. Nothing has been written yet — press Sync to create the events.',
-        hint: 'Disconnect below removes exactly the events Dhaal creates.',
+        hint: 'Disconnect below removes exactly the events SRM FLOW creates.',
     },
     denied: {
         tone: 'info',
@@ -201,7 +201,7 @@ function Wayfinding({ busy, onRefresh, demo }: { busy: boolean; onRefresh: () =>
         <header className="flex flex-wrap items-end justify-between gap-3">
             <div>
                 <nav aria-label="Breadcrumb" className="text-[0.6875rem] uppercase tracking-[0.09em] text-[var(--text-subtle)]">
-                    <Link href="/" className={`${FOCUS_CLASS} hover:text-[var(--text-muted)]`}>Dhaal</Link>
+                    <Link href="/" className={`${FOCUS_CLASS} hover:text-[var(--text-muted)]`}>SRM FLOW</Link>
                     <span aria-hidden="true"> / </span>
                     <span aria-current="page" className="text-[var(--text-muted)]">Timetable</span>
                 </nav>
@@ -209,7 +209,7 @@ function Wayfinding({ busy, onRefresh, demo }: { busy: boolean; onRefresh: () =>
                     Your timetable
                 </h1>
                 <p className="mt-1 max-w-[46rem] text-[0.8125rem] leading-[1.5] text-[var(--text-muted)]">
-                    Your week, as saved in Dhaal. Reminders come from whichever calendar you put it in — Google, or the
+                    Your week, as saved in SRM FLOW. Reminders come from whichever calendar you put it in — Google, or the
                     app you import the .ics file into — not from this screen.
                 </p>
             </div>

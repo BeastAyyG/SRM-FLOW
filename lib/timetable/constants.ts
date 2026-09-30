@@ -98,6 +98,17 @@ export const KIND_CSS_VAR: Record<CourseKind, string> = {
     tutorial: 'var(--warning)',
 };
 
+/**
+ * The same three hues, at the lightness a 11px label needs to stay readable on a raised card.
+ * The accents above are for borders, dots and fills; printed as small text they measure 2.84:1
+ * (--info) and 2.60:1 (--cta) on --bg-elevated, which is why kind chips use these instead.
+ */
+export const KIND_TEXT_CSS_VAR: Record<CourseKind, string> = {
+    lecture: 'var(--info-text)',
+    lab: 'var(--success-text)',
+    tutorial: 'var(--warning-text)',
+};
+
 /** Short labels for the week grid. */
 export const WEEKDAY_LABELS: Record<Weekday, string> = {
     0: 'Sun',

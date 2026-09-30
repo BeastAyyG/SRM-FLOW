@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 
-import { KIND_CSS_VAR } from '@/lib/timetable/constants';
+import { KIND_CSS_VAR, KIND_TEXT_CSS_VAR } from '@/lib/timetable/constants';
 import type { CourseKind, SyncStatusValue } from '@/lib/timetable/types';
 
 /**
@@ -79,15 +79,19 @@ export function ResultLine({
     message: string;
     hint?: string | null;
 }) {
-    const token = tone === 'ok' ? 'var(--cta)' : tone === 'error' ? 'var(--error)' : 'var(--info)';
+    const accent = tone === 'ok' ? 'var(--cta)' : tone === 'error' ? 'var(--error)' : 'var(--info)';
     const background =
         tone === 'ok' ? 'var(--success-bg)' : tone === 'error' ? 'var(--error-bg)' : 'var(--info-bg)';
+    // Border and text are separate on purpose: the message body is 13px on a 15% tint of its own
+    // hue, which measures 4.05:1 for the accent and only clears AA at the -text step.
+    const token =
+        tone === 'ok' ? 'var(--success-text)' : tone === 'error' ? 'var(--critical-text)' : 'var(--info-text)';
     return (
         <div
             role="status"
             aria-live="polite"
             className="rounded-[var(--radius-md)] border px-3 py-2 text-[0.8125rem] leading-[1.45]"
-            style={{ borderColor: token, background }}
+            style={{ borderColor: accent, background }}
         >
             <p className="font-medium" style={{ color: token }}>
                 {message}
@@ -98,11 +102,14 @@ export function ResultLine({
 }
 
 export function KindChip({ kind }: { kind: CourseKind }) {
-    const color = KIND_CSS_VAR[kind] ?? 'var(--info)';
+    const accent = KIND_CSS_VAR[kind] ?? 'var(--info)';
+    // Border keeps the accent, the word uses the readable step of the same hue: this is small
+    // uppercase text on a raised card, where the bare accent measures 2.84:1.
+    const color = KIND_TEXT_CSS_VAR[kind] ?? 'var(--info-text)';
     return (
         <span
             className="rounded-full border px-2 py-0.5 text-[0.6875rem] font-medium uppercase tracking-[0.08em]"
-            style={{ color, borderColor: color }}
+            style={{ color, borderColor: accent }}
         >
             {kind}
         </span>

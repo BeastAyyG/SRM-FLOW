@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "fs";
 import { resolve } from "path";
+import { migrationNumber, undeclared } from "../migration-blocks";
 
 /**
  * THE LEDGER MIGRATIONS, TESTED AS TEXT.
@@ -97,14 +98,17 @@ describe("migration block", () => {
         }
     });
 
-    it("does not add a migration to anyone else's range", () => {
-        // 0100-0109 is the merged feature modules, 0110-0119 routing, 02xx timetable.
-        // This branch must not have written into any of them.
-        const strays = files().filter((name) => {
-            const n = Number(name.slice(0, 4));
-            return (n >= 107 && n <= 119) || (n >= 130 && n <= 199);
+    it("keeps its own files inside the 0120-0129 block and nothing in a gap", () => {
+        // Written when only routing and the timetable lived elsewhere; it globbed the whole
+        // directory and called anything outside its block a stray, which the merge proved wrong
+        // — routing's 0110-0113 files are legitimately in this tree now. The real invariant is
+        // the shared one: no file sits in an undeclared gap, and caution's block is populated.
+        expect(undeclared(files()), "files in no declared migration block").toEqual([]);
+        const own = files().filter((name) => {
+            const number = migrationNumber(name);
+            return number !== null && number >= 120 && number <= 129;
         });
-        expect(strays).toEqual([]);
+        expect(own.length, "the caution block is empty").toBeGreaterThan(0);
     });
 
     it("wraps every file in a transaction, so a failure leaves nothing half-built", () => {

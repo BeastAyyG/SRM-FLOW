@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "fs";
 import { resolve } from "path";
+import { migrationNumber, undeclared } from "../migration-blocks";
 
 /**
  * Migrations, tested as TEXT.
@@ -122,40 +123,19 @@ function topLevelProjection(selectList: string): string {
 }
 
 describe("migration set", () => {
-    it("keeps every module migration inside the reserved 0100-0199 block", () => {
-        // The 0001-0011 block belongs to the schema layer and is now in this same tree, so
-        // "nothing below 0100" is no longer a true statement about the directory. The
-        // invariant that still matters is two-sided: a module file must not drift below
-        // 0100, and a schema file must not drift up into the module block — apply order and
-        // ownership both depend on the number, because there is no migration runner.
+    it("keeps every migration in a declared block", () => {
+        // This suite used to own the whole 0100-0199 range. Routing (0110-0119), caution money
+        // (0120-0129) and the timetable module (02xx) are now in the same tree, so the only
+        // stable statement is the shared one: every file sits in a declared block, and the
+        // campus-module block is still populated. tests/migration-blocks.ts is the single list.
         const names = allMigrations().map(([name]) => name);
+        expect(undeclared(names), "files in no declared migration block").toEqual([]);
 
-        for (const name of names) {
-            if (!/^\d{4}/.test(name)) continue;
-            const number = Number(name.slice(0, 4));
-            if (number < 100) {
-                expect(number, `${name} is a schema migration and must stay below 0100`)
-                    .toBeLessThan(100);
-                expect(number, `${name} sits in the undeclared 0012-0099 gap`)
-                    .toBeGreaterThanOrEqual(1);
-                continue;
-            }
-            expect(
-                number <= 199 || name.startsWith("20240131"),
-                `${name} is above the 0199 end of the module block`,
-            ).toBe(true);
-        }
-
-        const schemaPrefixes = names
-            .filter((name) => /^\d{4}/.test(name) && Number(name.slice(0, 4)) < 100)
-            .map((name) => name.slice(0, 4))
-            .filter((prefix) => prefix !== "2024");
-        for (const prefix of schemaPrefixes) {
-            expect(
-                Number(prefix) <= 11,
-                `${prefix}xxx is a schema migration outside the declared 0001-0011 range`,
-            ).toBe(true);
-        }
+        const moduleBlock = names.filter((name) => {
+            const number = migrationNumber(name);
+            return number !== null && number >= 100 && number <= 109;
+        });
+        expect(moduleBlock.length, "the campus-module block is empty").toBeGreaterThan(0);
     });
 
     it("gives every 01xx migration a begin/commit wrapper", () => {

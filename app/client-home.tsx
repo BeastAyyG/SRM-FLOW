@@ -118,7 +118,7 @@ export default function ClientHome({ reports }: ClientHomeProps) {
                 <Clock className="w-4 h-4 text-[var(--info)]" aria-hidden="true" />
               </div>
               <div>
-                <div className="text-xl font-semibold font-mono text-[var(--info)]">{stats.inProgress}</div>
+                <div className="text-xl font-semibold font-mono text-[var(--info-text)]">{stats.inProgress}</div>
                 <div className="text-[11px] text-[var(--text-subtle)]">Progress</div>
               </div>
             </div>

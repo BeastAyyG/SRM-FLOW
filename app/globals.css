@@ -36,6 +36,11 @@
   --bg-deep: #18181B;
   /* Zinc-900 (Asphalt) */
   --bg-surface: #27272A;
+
+  /* The dim behind a modal. It is deliberately not derived from the page background: a scrim's
+     job is to push the page back, and a light theme that dimmed itself with white would lift the
+     page forward instead. Both themes use near-black, and only the strength changes. */
+  --scrim: rgba(9, 9, 11, 0.62);
   /* Zinc-800 (Concrete) */
   --bg-elevated: #3F3F46;
   /* Zinc-700 */
@@ -119,8 +124,13 @@
   --gradient-surface: linear-gradient(180deg, #27272A 0%, #18181B 100%);
 
   /* Typography */
-  --font-sans: 'Fira Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'Fira Code', 'SF Mono', Monaco, monospace;
+  /* Typography — platform faces, deliberately. Neither name this stack used to carry
+     ('Fira Sans', 'Fira Code') is loaded by the app, so both silently fell through to whatever
+     the OS calls sans-serif, while <body> was simultaneously handed a Google font the token never
+     mentions. A system UI face already ships optical sizing and the tracking the platform is
+     tuned to, and it costs no request on the path to first paint. */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
 
   /* Transitions - Snap, don't float.
      The curve is ease-OUT, not ease-in: a press must be fastest at the moment it
@@ -144,6 +154,9 @@
 .light {
   --bg-pure: #FFFFFF;
   --bg-deep: #F4F4F5;
+  /* Light paper still needs a dark dim: at 42% it separates the sheet without turning the page
+     black, which is what iOS does over a light home screen. */
+  --scrim: rgba(24, 24, 27, 0.42);
   /* Zinc-100 */
   --bg-surface: #FFFFFF;
   --bg-elevated: #E4E4E7;
@@ -224,7 +237,13 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   line-height: 1.6;
-  letter-spacing: -0.01em;
+  font-optical-sizing: auto;
+
+  /* One tracking value for every size is wrong somewhere. This used to be -0.01em, which
+     tightened the 10-11px mono micro-labels exactly as much as the 16px paragraphs — small text
+     wants the opposite direction. Body sits at neutral; the negative values live on the display
+     sizes below, where large type actually reads too far apart. */
+  letter-spacing: 0;
 }
 
 /* ========================================
@@ -240,6 +259,26 @@ h6 {
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.3;
+}
+
+/* Hierarchy is size + weight + leading as a set, and both tracking and leading move with size:
+   a display heading that wraps needs less air between lines than a 14px section title does, and
+   the smallest steps keep near-neutral tracking so dense UI rows stay readable. */
+h1 {
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+h2 {
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+h3,
+h4,
+h5,
+h6 {
+  letter-spacing: -0.01em;
 }
 
 .font-mono {
@@ -326,7 +365,7 @@ h6 {
 /* A scrim that dims to focus a modal: dimming is functional here, so it keeps its opacity
    and only loses the blur under a transparency request. */
 .scrim-translucent {
-  background: color-mix(in srgb, var(--bg-pure) 62%, transparent);
+  background: var(--scrim);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
@@ -837,6 +876,11 @@ a.btn-ghost:active,
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
 
+    /* A staggered entrance is a delay before content exists. With the travel gone, the cards
+       still arrive one every 50ms — so the last of twenty is missing for a full second. Stop the
+       clock that makes them queue up, not just the motion. */
+    animation-delay: 0ms !important;
+
     /*
      * Reduced motion is not reduced feedback. What provokes a vestibular response is
      * travel — slides, parallax, the scale-on-press — so those go. What still earns its
@@ -894,19 +938,35 @@ a.btn-ghost:active,
     -webkit-backdrop-filter: none;
     border-color: var(--glass-border-hover);
   }
+
+  /* A scrim is not a surface. Frosting it to the page background would remove the dim and with it
+     the difference between a sheet and a panel, so only the blur goes — the dim is the function. */
+  .scrim-translucent {
+    background: var(--scrim);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 @media (prefers-contrast: more) {
 
   .surface-adaptive,
   .surface-translucent,
-  .scrim-translucent,
   .glass-card,
   .glass-card-static,
   .glass-card-interactive,
   .chrome-translucent {
     background: var(--bg-pure);
     border-color: var(--text-subtle);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* Held to --scrim rather than the page colour: the point of a high-contrast modal is a harder
+     separation, not a white veil over the content it is supposed to sit in front of. */
+  .scrim-translucent {
+    background: color-mix(in srgb, var(--scrim) 80%, #000);
+    border-color: transparent;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }

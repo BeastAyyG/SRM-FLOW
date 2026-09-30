@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 
 import { Header } from "@/components/ui/header";
 import DemoBar from "@/components/demo/demo-bar";
-
-const inter = Inter({ subsets: ["latin"] });
 
 import { CURRENT_DOMAIN } from "@/lib/url-config";
 
@@ -52,11 +49,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport = {
-  themeColor: "#ef4444",
+  themeColor: "#dc2626",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  // maximumScale / userScalable were pinned to block zooming. Pinch-zoom is how a low-vision
+  // reader uses this app; a layout that breaks when text doubles is the cost to fix, not a
+  // reason to take the control away.
 };
 
 export default function RootLayout({
@@ -66,7 +64,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={inter.className}>
+      <body>
         <Providers>
           <div className="flex flex-col min-h-screen">
             <Header />

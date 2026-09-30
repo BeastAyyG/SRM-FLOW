@@ -23,6 +23,20 @@ function filesUnder(dir: string): string[] {
     });
 }
 
+/**
+ * The markup, without the prose about it. These rules are searched for as text, and this file
+ * explains the violations it just banned — so a comment-only match would fail the build for
+ * writing the thing down.
+ */
+function codeOf(file: string): string {
+    return readFileSync(file, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/(^|[^:])\/\/.*$/gm, '');
+}
+
+const relative = (f: string): string => f.slice(process.cwd().length + 1).replaceAll('\\', '/');
+const sourcesUnder = (...dirs: string[]): string[] => dirs.flatMap((d) => filesUnder(d));
+
 describe('motion tokens', () => {
     it('eases out, so a change is fastest at the moment it starts', () => {
         expect(css).toMatch(/--ease-fluid:\s*cubic-bezier\(0\.25,\s*0\.1,\s*0\.25,\s*1\)/);
@@ -133,24 +147,102 @@ describe('chrome material', () => {
     });
 })
 
+describe('type', () => {
+    it('asks for faces the app actually ships', () => {
+        // A stack that names an unloaded font resolves to the OS default anyway — so the token
+        // was describing one face while the reader was shown another. System faces arrive with
+        // optical sizing and the platform's own tracking table, and cost no request on the path
+        // to the first response.
+        expect(css).toMatch(/--font-sans:\s*system-ui/);
+        expect(css).toMatch(/--font-mono:\s*ui-monospace/);
+        expect(layout).not.toMatch(/next\/font/);
+        expect(css).toMatch(/font-optical-sizing:\s*auto/);
+    });
+
+    it('tracks by size rather than with one value for every size', () => {
+        const body = css.match(/body\s*\{[^}]*\}/)?.[0] ?? '';
+        expect(body, 'body carries a blanket negative track').toMatch(/letter-spacing:\s*0;/);
+        expect(css).toMatch(/h1\s*\{\s*letter-spacing:\s*-0\.025em;\s*line-height:\s*1\.1;\s*\}/);
+        expect(css).toMatch(/h3,\s*h4,\s*h5,\s*h6\s*\{\s*letter-spacing:\s*-0\.01em;\s*\}/);
+    });
+
+    it('lets the reader zoom the page', () => {
+        // Pinch-zoom is how a low-vision reader uses a dense console; a layout that breaks at 2x
+        // is the thing to fix, not the control to take away.
+        expect(layout).not.toMatch(/maximumScale:/);
+        expect(layout).not.toMatch(/userScalable:\s*false/);
+    });
+});
+
+describe('feedback that does not take the page over', () => {
+    it('never reports an action result through a native modal', () => {
+        // alert() stops the page, is not the app's material, and describes the outcome from
+        // outside the control that caused it. Every result lives inline, next to its cause.
+        const offenders = sourcesUnder('app', 'components')
+            .filter((f) => /\balert\s*\(/.test(codeOf(f)));
+        expect(offenders.map(relative).join(', '), 'native alert() reintroduced').toBe('');
+    });
+});
+
+describe('the modal scrim', () => {
+    it('dims in both themes, because a white veil is not a dim', () => {
+        // The scrim was built from the page background, which in the light theme is #FFFFFF —
+        // so opening a sheet lit the page up instead of pushing it back. A dim is a dim in every
+        // theme, and iOS says so too.
+        const rule = css.match(/\.scrim-translucent\s*\{[^}]*\}/)?.[0] ?? '';
+        expect(rule).toContain('var(--scrim)');
+
+        const blocks = [
+            css.match(/:root\s*\{([\s\S]*?)\n\}/)?.[1] ?? '',
+            css.match(/\.light\s*\{([\s\S]*?)\n\}/)?.[1] ?? '',
+        ];
+        for (const block of blocks) {
+            const scrim = /--scrim:\s*rgba\(\s*(\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\s*\)/
+                .exec(block.replace(/\s+/g, ' '));
+            if (!scrim) throw new Error('--scrim is not a dark translucent colour in this theme');
+            const [r, g, b, a] = [Number(scrim[1]), Number(scrim[2]), Number(scrim[3]), Number(scrim[4])];
+            expect(Math.max(r, g, b), 'a scrim must be near-black, not paper').toBeLessThan(48);
+            expect(a, 'a scrim must be strong enough to separate a sheet').toBeGreaterThanOrEqual(0.35);
+        }
+    });
+
+    it('keeps the dim when blur is taken away', () => {
+        // Both preference fallbacks strip backdrop-filter. If they also recoloured the scrim to a
+        // surface token, the modal would lose its ground exactly for the readers asking for less.
+        for (const query of ['prefers-reduced-transparency: reduce', 'prefers-contrast: more']) {
+            const block = css.match(new RegExp(`@media \\(${query}\\)\\s*\\{([\\s\\S]*?)\\n\\}`))?.[1] ?? '';
+            expect(block, `${query} never answers the scrim`).toContain('.scrim-translucent');
+            expect(block.match(/\.scrim-translucent\s*\{([\s\S]*?)\}/)?.[1] ?? '')
+                .not.toMatch(/background:\s*var\(--bg-(pure|deep|surface)\)/);
+        }
+    });
+});
+
+describe('gesture surfaces track the finger', () => {
+    it('does not animate a swipe only when the gesture ends', () => {
+        // §3 and §11: a CSS transition on a draggable element cannot be grabbed mid-flight. The
+        // track writes its own transform per frame, so the markup must not also promise one.
+        const offenders = sourcesUnder('app', 'components')
+            .filter((f) => /onTouch(Start|Move|End)=/.test(codeOf(f)));
+        expect(offenders.map(relative).join(', '),
+            'touch handlers again — use pointer events and track 1:1').toBe('');
+    });
+});
+
 describe('animation hygiene', () => {
     it('never animates layout properties with a blanket transition', () => {
         // `transition-all` also transitions width, padding and border-width, so every hover on a
         // chip re-lays-out the row it sits in. §11: transform and opacity are the cheap channels.
-        const offenders = filesUnder('app')
-            .concat(filesUnder('components'))
-            .filter((f) => readFileSync(f, 'utf8').includes('transition-all'));
-        expect(offenders.map((f) => f.slice(process.cwd().length + 1)).join(', '),
-            'transition-all reintroduced').toBe('');
+        const offenders = sourcesUnder('app', 'components')
+            .filter((f) => codeOf(f).includes('transition-all'));
+        expect(offenders.map(relative).join(', '), 'transition-all reintroduced').toBe('');
     });
 
     it('routes every blur through a class the preference fallbacks can reach', () => {
         // `backdrop-blur-*` written in markup cannot be answered by the
         // prefers-reduced-transparency block, which selects on class names.
-        const offenders = filesUnder('app')
-            .concat(filesUnder('components'))
-            .filter((f) => /backdrop-blur/.test(readFileSync(f, 'utf8')));
-        expect(offenders.map((f) => f.slice(process.cwd().length + 1)).join(', '),
-            'inline backdrop-blur reintroduced').toBe('');
+        const offenders = sourcesUnder('app', 'components')
+            .filter((f) => /backdrop-blur/.test(codeOf(f)));
+        expect(offenders.map(relative).join(', '), 'inline backdrop-blur reintroduced').toBe('');
     });
 });

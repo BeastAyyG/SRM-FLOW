@@ -33,8 +33,10 @@ describe('status chips', () => {
     it('defines every -text role token in both themes', () => {
         const css = readFileSync(join(process.cwd(), 'app', 'globals.css'), 'utf8');
         for (const token of ['--critical-text', '--warning-text', '--success-text', '--info-text']) {
-            expect(css.match(new RegExp(`${token}:`, 'g')).length, `${token} should appear in :root and .light`)
-                .toBeGreaterThanOrEqual(2);
+            // A token only used by the dark theme would still pass every other check here while
+            // being unreadable in light mode, which is the regression that actually happened.
+            const occurrences = css.match(new RegExp(`${token}:`, 'g')) ?? [];
+            expect(occurrences.length, `${token} should appear in both :root and .light`).toBeGreaterThanOrEqual(2);
         }
     });
 });

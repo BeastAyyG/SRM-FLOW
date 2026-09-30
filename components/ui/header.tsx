@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useTheme } from "@/lib/theme-context";
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n";
-import { Sun, Moon, LogIn, Shield, BarChart3, Menu, Globe, Zap, User, X, ShoppingBag, Ticket } from "lucide-react";
+import { Sun, Moon, LogIn, Shield, BarChart3, Menu, Globe, Zap, User, X, ShoppingBag, Ticket, CalendarDays } from "lucide-react";
 import { useState } from "react";
 // import { cn } from "@/lib/utils";
 import { NotificationsDropdown } from "@/components/ui/notifications-dropdown";
@@ -25,6 +25,7 @@ export function Header() {
     const navLinks = [
         { href: "/", label: "Feed" },
         { href: "/analytics", label: "Analytics", icon: BarChart3 },
+        { href: "/timetable", label: "Timetable", icon: CalendarDays },
         { href: "/officer", label: "Officer" },
         { href: "/profile", label: "Profile", icon: User },
     ];

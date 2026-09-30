@@ -184,9 +184,9 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
 
                     {step === "capture" && (
                         <div className="space-y-4">
-                            <label className="flex flex-col items-center justify-center h-64 border-2 border-dashed border-neutral-300 rounded-xl cursor-pointer hover:bg-neutral-50 dark:hover:bg-[var(--bg-surface)]/50 transition-colors">
+                            <label className="flex flex-col items-center justify-center h-64 border-2 border-dashed border-[var(--glass-border-hover)] rounded-xl cursor-pointer hover:bg-[var(--bg-surface)] dark:hover:bg-[var(--bg-surface)]/50 transition-colors">
                                 <Camera className="w-12 h-12 text-[var(--text-subtle)] mb-2" />
-                                <span className="text-sm font-medium text-neutral-600">Tap to take photo</span>
+                                <span className="text-sm font-medium text-[var(--text-subtle)]">Tap to take photo</span>
                                 <input
                                     type="file"
                                     accept="image/*"
@@ -264,7 +264,7 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
                             <div className="flex gap-3">
                                 <button
                                     onClick={onClose}
-                                    className="flex-1 py-3 bg-[var(--bg-elevated)] dark:bg-[var(--bg-surface)] text-[var(--text-secondary)] font-medium rounded-xl hover:bg-neutral-300 dark:hover:bg-neutral-700 transition-colors"
+                                    className="flex-1 py-3 bg-[var(--bg-elevated)] dark:bg-[var(--bg-surface)] text-[var(--text-secondary)] font-medium rounded-xl hover:bg-[var(--bg-elevated)] dark:hover:bg-[var(--bg-elevated)] transition-colors"
                                 >
                                     Cancel
                                 </button>
@@ -293,7 +293,7 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
                                     </div>
                                 </div>
                             ) : (
-                                <div className="space-y-3 p-4 bg-neutral-50 dark:bg-[var(--bg-surface)]/50 rounded-xl border border-[var(--glass-border)]">
+                                <div className="space-y-3 p-4 bg-[var(--bg-surface)] dark:bg-[var(--bg-surface)]/50 rounded-xl border border-[var(--glass-border)]">
                                     <div>
                                         <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-2">Category</label>
                                         <select
@@ -330,7 +330,7 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
                             <div>
                                 <label className="block text-sm font-medium mb-1">Description</label>
                                 <textarea
-                                    className="w-full p-3 rounded-lg border border-[var(--glass-border)] dark:border-[var(--glass-border)] bg-neutral-50 dark:bg-[var(--bg-deep)] focus:ring-2 focus:ring-[var(--brand)] outline-none resize-none mb-3"
+                                    className="w-full p-3 rounded-lg border border-[var(--glass-border)] dark:border-[var(--glass-border)] bg-[var(--bg-surface)] dark:bg-[var(--bg-deep)] focus:ring-2 focus:ring-[var(--brand)] outline-none resize-none mb-3"
                                     rows={3}
                                     value={analysis.description}
                                     onChange={(e) => setAnalysis({ ...analysis, description: e.target.value })}

@@ -62,7 +62,7 @@ function OfficialUpdatesTimeline({
             <div className="relative border-l-2 border-blue-200 dark:border-blue-800 ml-3 space-y-6 pl-6 py-2">
                 {updates.map((update) => (
                     <div key={update.id} className="relative">
-                        <span className={`absolute -left-[31px] top-0 h-4 w-4 rounded-full border-2 border-white dark:border-slate-900 ${update.type === 'resolution' ? 'bg-[var(--success)]' : 'bg-[var(--info)]'
+                        <span className={`absolute -left-[31px] top-0 h-4 w-4 rounded-full border-2 border-white dark:border-[var(--glass-border)] ${update.type === 'resolution' ? 'bg-[var(--success)]' : 'bg-[var(--info)]'
                             }`} />
 
                         <div className="flex items-center justify-between mb-1">
@@ -74,7 +74,7 @@ function OfficialUpdatesTimeline({
                             </span>
                         </div>
 
-                        <div className="bg-white dark:bg-slate-800 p-3 rounded-lg border border-blue-100 dark:border-[var(--glass-border)] text-sm text-slate-600 dark:text-slate-300">
+                        <div className="bg-white dark:bg-[var(--bg-surface)] p-3 rounded-lg border border-blue-100 dark:border-[var(--glass-border)] text-sm text-[var(--text-subtle)] dark:text-[var(--text-secondary)]">
                             <div className="flex items-center gap-2 mb-1">
                                 {update.type === 'resolution' ? (
                                     <span className="text-[10px] font-bold bg-[var(--success-bg)] text-[var(--success)] px-1.5 py-0.5 rounded uppercase">
@@ -89,7 +89,7 @@ function OfficialUpdatesTimeline({
                             {update.description}
 
                             {update.image_url && (
-                                <div className="mt-2 rounded-lg overflow-hidden border border-slate-200 dark:border-[var(--glass-border)] bg-slate-100 dark:bg-slate-900">
+                                <div className="mt-2 rounded-lg overflow-hidden border border-[var(--glass-border)] bg-[var(--bg-surface)]">
                                     {/* The proof photo is what closes a ticket, so it has to be
                                         visible: this rendered a grey "[ Evidence Photo ]" box and
                                         discarded image_url even after F4 started storing it. */}
@@ -154,7 +154,7 @@ export default function ReportDetailClient({
         OPEN: "bg-[var(--warning-bg)] text-[var(--warning)]",
         IN_PROGRESS: "bg-[var(--info-bg)] text-[var(--info)]",
         RESOLVED: "bg-[var(--success-bg)] text-[var(--success)]"
-    }[report.status] || "bg-gray-100 text-gray-700";
+    }[report.status] || "bg-[var(--bg-elevated)] text-[var(--text-secondary)]";
 
     return (
         <div className="min-h-screen bg-[var(--bg-pure)]">
@@ -239,7 +239,7 @@ export default function ReportDetailClient({
                             <p className="text-[var(--text-muted)] text-center py-8">No comments yet. Be the first!</p>
                         ) : (
                             comments.map((comment) => (
-                                <div key={comment.id} className="p-4 bg-neutral-50 dark:bg-[var(--bg-surface)] rounded-xl">
+                                <div key={comment.id} className="p-4 bg-[var(--bg-surface)] dark:bg-[var(--bg-surface)] rounded-xl">
                                     <div className="flex items-center justify-between mb-2">
                                         <span className="font-medium text-sm">{comment.user_name}</span>
                                         <span className="text-xs text-[var(--text-subtle)]">
@@ -289,7 +289,7 @@ export default function ReportDetailClient({
                                     value={newComment}
                                     onChange={(e) => setNewComment(e.target.value)}
                                     onKeyDown={(e) => e.key === "Enter" && handleSubmitComment()}
-                                    className="flex-1 px-4 py-3 rounded-xl border border-[var(--glass-border)] bg-neutral-50 dark:bg-[var(--bg-surface)] focus:ring-2 focus:ring-[var(--brand)] outline-none"
+                                    className="flex-1 px-4 py-3 rounded-xl border border-[var(--glass-border)] bg-[var(--bg-surface)] dark:bg-[var(--bg-surface)] focus:ring-2 focus:ring-[var(--brand)] outline-none"
                                 />
                                 <button
                                     onClick={handleSubmitComment}

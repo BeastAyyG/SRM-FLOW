@@ -31,7 +31,7 @@ export default function OfficerDashboard() {
         return (
             <div className="flex flex-col items-center justify-center h-[50vh] gap-4">
                 <Loader2 className="h-8 w-8 text-red-500 animate-spin" />
-                <p className="text-slate-500 font-mono text-sm animate-pulse">SYNCING ASSIGNMENTS...</p>
+                <p className="text-[var(--text-muted)] font-mono text-sm animate-pulse">SYNCING ASSIGNMENTS...</p>
             </div>
         );
     }
@@ -43,16 +43,16 @@ export default function OfficerDashboard() {
                     <span className="w-1.5 h-6 bg-red-600 rounded-sm inline-block"></span>
                     Current Assignments
                 </h2>
-                <Badge variant="outline" className="border-slate-700 text-slate-300 font-mono">
+                <Badge variant="outline" className="border-[var(--glass-border-hover)] text-[var(--text-secondary)] font-mono">
                     {assignments.length} ACTIVE
                 </Badge>
             </div>
 
             {assignments.length === 0 ? (
-                <div className="border border-dashed border-slate-800 rounded-lg p-12 text-center bg-slate-900/50">
+                <div className="border border-dashed border-[var(--glass-border)] rounded-lg p-12 text-center bg-[var(--bg-deep)]/50">
                     <CheckCircle2 className="h-12 w-12 text-emerald-900/50 mx-auto mb-4" />
-                    <h3 className="text-slate-300 font-medium">No Active Assignments</h3>
-                    <p className="text-slate-500 text-sm mt-2 max-w-xs mx-auto">
+                    <h3 className="text-[var(--text-secondary)] font-medium">No Active Assignments</h3>
+                    <p className="text-[var(--text-muted)] text-sm mt-2 max-w-xs mx-auto">
                         You have no pending reports. Check nearby reports to claim new work.
                     </p>
                     <Link
@@ -68,7 +68,7 @@ export default function OfficerDashboard() {
                         <Link
                             key={report.assignment_id}
                             href={`/officer/reports/${report.id}`}
-                            className="group relative bg-slate-900 border border-slate-800 hover:border-red-900/50 rounded-lg p-4 transition-all hover:bg-slate-900/80"
+                            className="group relative bg-[var(--bg-deep)] border border-[var(--glass-border)] hover:border-red-900/50 rounded-lg p-4 transition-all hover:bg-[var(--bg-deep)]/80"
                         >
                             <div className="absolute top-4 right-4">
                                 <span className={`h-2 w-2 rounded-full absolute top-0 right-0 ${report.priority === 'URGENT' ? 'bg-red-500 animate-ping' :
@@ -80,25 +80,25 @@ export default function OfficerDashboard() {
                             </div>
 
                             <div className="flex items-start gap-3 mb-3">
-                                <div className="p-2 bg-slate-950 rounded border border-slate-800">
-                                    <AlertTriangle className="h-5 w-5 text-slate-400" />
+                                <div className="p-2 bg-[var(--bg-pure)] rounded border border-[var(--glass-border)]">
+                                    <AlertTriangle className="h-5 w-5 text-[var(--text-secondary)]" />
                                 </div>
                                 <div>
-                                    <h3 className="font-semibold text-slate-200 line-clamp-1 group-hover:text-red-400 transition-colors">
+                                    <h3 className="font-semibold text-[var(--text-primary)] line-clamp-1 group-hover:text-red-400 transition-colors">
                                         {report.category}
                                     </h3>
-                                    <p className="text-xs text-slate-500 font-mono">
+                                    <p className="text-xs text-[var(--text-muted)] font-mono">
                                         ID: {report.id.slice(0, 8)}
                                     </p>
                                 </div>
                             </div>
 
-                            <p className="text-sm text-slate-400 line-clamp-2 mb-4 h-10">
+                            <p className="text-sm text-[var(--text-secondary)] line-clamp-2 mb-4 h-10">
                                 {report.description}
                             </p>
 
-                            <div className="flex items-center justify-between text-xs border-t border-slate-800 pt-3 mt-2">
-                                <div className="flex items-center gap-1.5 text-slate-500">
+                            <div className="flex items-center justify-between text-xs border-t border-[var(--glass-border)] pt-3 mt-2">
+                                <div className="flex items-center gap-1.5 text-[var(--text-muted)]">
                                     <Clock className="h-3.5 w-3.5" />
                                     <span>
                                         {new Date(report.assigned_at).toLocaleDateString()}

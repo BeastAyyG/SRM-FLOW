@@ -95,7 +95,7 @@ export default function NearbyReportsPage() {
         return (
             <div className="flex flex-col items-center justify-center h-[50vh] gap-4">
                 <Loader2 className="h-8 w-8 text-red-500 animate-spin" />
-                <p className="text-slate-500 font-mono text-sm animate-pulse">Scanning Sector...</p>
+                <p className="text-[var(--text-muted)] font-mono text-sm animate-pulse">Scanning Sector...</p>
             </div>
         );
     }
@@ -129,7 +129,7 @@ export default function NearbyReportsPage() {
                     </div>
                     <button
                         onClick={retryAccess}
-                        className="shrink-0 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded text-xs font-medium transition-colors"
+                        className="shrink-0 px-3 py-1.5 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-white rounded text-xs font-medium transition-colors"
                     >
                         Retry Access
                     </button>
@@ -144,7 +144,7 @@ export default function NearbyReportsPage() {
                     <p className="text-sm text-red-300">{error}</p>
                     <button
                         onClick={reload}
-                        className="shrink-0 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded text-xs font-medium transition-colors"
+                        className="shrink-0 px-3 py-1.5 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-white rounded text-xs font-medium transition-colors"
                     >
                         Try again
                     </button>
@@ -157,7 +157,7 @@ export default function NearbyReportsPage() {
                         <Locate className="h-5 w-5 text-red-500" />
                         {campusWide ? "All Open Reports" : "Nearby Reports"}
                     </h2>
-                    <p className="text-xs text-slate-500 font-mono mt-1">
+                    <p className="text-xs text-[var(--text-muted)] font-mono mt-1">
                         {campusWide
                             ? "SCOPE: CAMPUS // ORDER: SEVERITY, THEN AGE"
                             : `SCAN_RADIUS: 5KM // LAT: ${location?.lat.toFixed(4)} LNG: ${location?.lng.toFixed(4)}`}
@@ -166,7 +166,7 @@ export default function NearbyReportsPage() {
 
                 <button
                     onClick={reload}
-                    className="self-start px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-300 rounded border border-[var(--glass-border)] flex items-center gap-2"
+                    className="self-start px-3 py-1.5 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs font-mono text-[var(--text-secondary)] rounded border border-[var(--glass-border)] flex items-center gap-2"
                 >
                     <Loader2 className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
                     {campusWide ? 'REFRESH LIST' : 'REFRESH SCAN'}
@@ -175,7 +175,7 @@ export default function NearbyReportsPage() {
 
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {reports.length === 0 ? (
-                    <div className="col-span-full text-center py-12 text-slate-500">
+                    <div className="col-span-full text-center py-12 text-[var(--text-muted)]">
                         {campusWide
                             ? "No open reports anywhere on campus."
                             : "No active reports found in your sector (5km radius)."}
@@ -184,10 +184,10 @@ export default function NearbyReportsPage() {
                     reports.map((report) => (
                         <div
                             key={report.id}
-                            className="bg-slate-900 border border-slate-800 rounded-lg p-4 flex flex-col"
+                            className="bg-[var(--bg-deep)] border border-[var(--glass-border)] rounded-lg p-4 flex flex-col"
                         >
                             <div className="flex justify-between items-start mb-3">
-                                <h3 className="font-bold text-slate-200">{report.category}</h3>
+                                <h3 className="font-bold text-[var(--text-primary)]">{report.category}</h3>
                                 <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono uppercase ${report.severity > 7 ? 'bg-red-900/50 text-red-400 border border-red-900' :
                                     report.severity > 4 ? 'bg-orange-900/50 text-orange-400 border border-orange-900' :
                                         'bg-blue-900/50 text-blue-400 border border-blue-900'
@@ -200,7 +200,7 @@ export default function NearbyReportsPage() {
                                 {report.description}
                             </p>
 
-                            <div className="flex items-center gap-2 text-xs text-slate-500 mb-4 font-mono">
+                            <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] mb-4 font-mono">
                                 <Navigation className="h-3 w-3" />
                                 {`${report.lat.toFixed(4)}, ${report.lng.toFixed(4)}`}
                             </div>
@@ -208,7 +208,7 @@ export default function NearbyReportsPage() {
                             <div className="grid grid-cols-2 gap-2 mt-auto">
                                 <Link
                                     href={`/officer/reports/${report.id}`}
-                                    className="px-3 py-2 bg-slate-950 hover:bg-slate-900 text-slate-300 text-xs font-medium rounded text-center border border-slate-800 transition-colors"
+                                    className="px-3 py-2 bg-[var(--bg-pure)] hover:bg-[var(--bg-deep)] text-[var(--text-secondary)] text-xs font-medium rounded text-center border border-[var(--glass-border)] transition-colors"
                                 >
                                     View Details
                                 </Link>

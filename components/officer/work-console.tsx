@@ -53,8 +53,8 @@ export default function WorkConsole({ reportId }: { reportId: string }) {
     };
 
     return (
-        <div className="bg-slate-900 border border-slate-800 rounded-lg p-4 mt-6">
-            <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wider mb-4 border-b border-slate-800 pb-2">
+        <div className="bg-[var(--bg-deep)] border border-[var(--glass-border)] rounded-lg p-4 mt-6">
+            <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider mb-4 border-b border-[var(--glass-border)] pb-2">
                 Post Status Update
             </h3>
 
@@ -65,7 +65,7 @@ export default function WorkConsole({ reportId }: { reportId: string }) {
                         onClick={() => setType('progress')}
                         className={`flex-1 py-2 text-xs font-medium rounded border ${type === 'progress'
                                 ? 'bg-blue-900/40 border-blue-800 text-blue-400'
-                                : 'bg-slate-950 border-slate-800 text-slate-500 hover:border-[var(--glass-border)]'
+                                : 'bg-[var(--bg-pure)] border-[var(--glass-border)] text-[var(--text-muted)] hover:border-[var(--glass-border)]'
                             }`}
                     >
                         PROGRESS UPDATE
@@ -75,7 +75,7 @@ export default function WorkConsole({ reportId }: { reportId: string }) {
                         onClick={() => setType('resolution')}
                         className={`flex-1 py-2 text-xs font-medium rounded border ${type === 'resolution'
                                 ? 'bg-emerald-900/40 border-emerald-800 text-emerald-400'
-                                : 'bg-slate-950 border-slate-800 text-slate-500 hover:border-[var(--glass-border)]'
+                                : 'bg-[var(--bg-pure)] border-[var(--glass-border)] text-[var(--text-muted)] hover:border-[var(--glass-border)]'
                             }`}
                     >
                         RESOLUTION (FIXED)
@@ -84,8 +84,8 @@ export default function WorkConsole({ reportId }: { reportId: string }) {
                         type="button"
                         onClick={() => setType('note')}
                         className={`flex-1 py-2 text-xs font-medium rounded border ${type === 'note'
-                                ? 'bg-slate-800 border-[var(--glass-border)] text-slate-300'
-                                : 'bg-slate-950 border-slate-800 text-slate-500 hover:border-[var(--glass-border)]'
+                                ? 'bg-[var(--bg-surface)] border-[var(--glass-border)] text-[var(--text-secondary)]'
+                                : 'bg-[var(--bg-pure)] border-[var(--glass-border)] text-[var(--text-muted)] hover:border-[var(--glass-border)]'
                             }`}
                     >
                         INTERNAL NOTE
@@ -97,13 +97,13 @@ export default function WorkConsole({ reportId }: { reportId: string }) {
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         placeholder="Describe the action taken..."
-                        className="w-full h-24 bg-slate-950 border border-slate-800 rounded p-3 text-sm text-slate-300 placeholder:text-slate-600 focus:outline-none focus:border-red-900 focus:ring-1 focus:ring-red-900 font-mono resize-none"
+                        className="w-full h-24 bg-[var(--bg-pure)] border border-[var(--glass-border)] rounded p-3 text-sm text-[var(--text-secondary)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-red-900 focus:ring-1 focus:ring-red-900 font-mono resize-none"
                     />
                 </div>
 
                 <div className="flex items-center justify-between">
                     <label className="cursor-pointer flex items-center gap-2 text-[var(--text-subtle)] hover:text-white transition-colors group">
-                        <div className="p-2 bg-slate-800 rounded group-hover:bg-slate-700">
+                        <div className="p-2 bg-[var(--bg-surface)] rounded group-hover:bg-[var(--bg-hover)]">
                             <Camera className="h-4 w-4" />
                         </div>
                         <span className="text-xs font-medium">
@@ -120,7 +120,7 @@ export default function WorkConsole({ reportId }: { reportId: string }) {
                         <button
                             type="button"
                             onClick={() => setFile(null)}
-                            className="text-slate-500 hover:text-red-400"
+                            className="text-[var(--text-muted)] hover:text-red-400"
                         >
                             <X className="h-4 w-4" />
                         </button>

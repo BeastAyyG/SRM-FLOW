@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState } from "react";
 import { MapView } from "@/components/map";
 import { ReportCard } from "@/components/feed/report-card";
 import { NewReportModal } from "@/components/feed/new-report-modal";
@@ -10,6 +10,7 @@ import { SkeletonCard } from "@/components/ui/badges";
 import { EmergencyAlertBanner } from "@/components/emergency-alert-banner";
 import type { Report } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { usePanelTrack } from "@/lib/use-panel-track";
 
 interface ClientHomeProps {
   reports: Report[];
@@ -21,31 +22,14 @@ export default function ClientHome({ reports }: ClientHomeProps) {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [isLoading] = useState(false);
 
-  // Swipe handling
-  const containerRef = useRef<HTMLDivElement>(null);
-  const touchStartX = useRef(0);
-  const touchEndX = useRef(0);
-
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-  }, []);
-
-  const handleTouchMove = useCallback((e: React.TouchEvent) => {
-    touchEndX.current = e.touches[0].clientX;
-  }, []);
-
-  const handleTouchEnd = useCallback(() => {
-    const diff = touchStartX.current - touchEndX.current;
-    const threshold = 50; // minimum swipe distance
-
-    if (Math.abs(diff) > threshold) {
-      if (diff > 0 && viewMode === "feed") {
-        setViewMode("map");
-      } else if (diff < 0 && viewMode === "map") {
-        setViewMode("feed");
-      }
-    }
-  }, [viewMode]);
+  // Feed and map share one track on phones. The track moves with the finger while it is down and
+  // lands where the flick is going, so the two views are one surface you push between rather than
+  // two screens that swap after you let go.
+  const { viewportRef, trackRef, handlers } = usePanelTrack(
+    viewMode === "map" ? 1 : 0,
+    2,
+    (i) => setViewMode(i === 1 ? "map" : "feed"),
+  );
 
   const defaultCenter: [number, number] = [12.9716, 77.5946];
   const categories = [...new Set(reports.map(r => r.category))];
@@ -239,19 +223,12 @@ export default function ClientHome({ reports }: ClientHomeProps) {
 
         {/* Mobile Content (Swipeable) */}
         <div
-          ref={containerRef}
+          ref={viewportRef}
           className="md:hidden relative overflow-hidden"
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
+          style={{ touchAction: "pan-y" }}
+          {...handlers}
         >
-          <div
-            className={cn(
-              "flex transition-transform duration-300 ease-out",
-              viewMode === "map" ? "-translate-x-full" : "translate-x-0"
-            )}
-            style={{ width: "200%" }}
-          >
+          <div ref={trackRef} className="flex" style={{ width: "200%" }}>
             <div className="w-1/2 pr-2">
               <div className="space-y-4">
                 {isLoading ? (
@@ -283,7 +260,7 @@ export default function ClientHome({ reports }: ClientHomeProps) {
               </div>
             </div>
 
-            <div className="w-1/2 pl-2">
+            <div className="w-1/2 pl-2" data-swipe-ignore>
               <div className="h-[450px] rounded-xl overflow-hidden glass-card-static p-0">
                 <MapView
                   reports={filteredReports}

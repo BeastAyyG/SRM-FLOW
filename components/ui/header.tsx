@@ -5,17 +5,11 @@ import { usePathname } from "next/navigation";
 import { useTheme } from "@/lib/theme-context";
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n";
-import { Sun, Moon, LogIn, Shield, BarChart3, Menu, Globe, Zap, User, X, ShoppingBag, Ticket, Backpack, CalendarDays, Radar } from "lucide-react";
+import { Sun, Moon, LogIn, Shield, BarChart3, Menu, Globe, Zap, User, X, Backpack, CalendarDays, Radar } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { EXTERNAL_APPS } from "@/lib/destinations";
 import { NotificationsDropdown } from "@/components/ui/notifications-dropdown";
-
-// Separate apps, linked rather than ported. Campus Swap handles buying, selling and renting;
-// QueueLess is the LineFlow token-queue system (take a number at a campus service point).
-const EXTERNAL_APPS = [
-    { href: "https://swap-society.vercel.app", label: "Campus Swap", icon: ShoppingBag },
-    { href: "https://queueless-beta.vercel.app", label: "Queue Token", icon: Ticket },
-];
 
 /**
  * The in-app destinations. Lost & Found, Timetable and Track were built as part of this campus

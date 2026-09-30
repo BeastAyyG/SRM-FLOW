@@ -7,6 +7,7 @@ import { NewReportModal } from "@/components/feed/new-report-modal";
 import { Plus, Map as MapIcon, List, TrendingUp, AlertCircle, CheckCircle, Clock, ChevronLeft, ChevronRight } from "lucide-react";
 import { WhatsAppButton } from "@/components/ui/whatsapp-button";
 import { SkeletonCard } from "@/components/ui/badges";
+import { CampusServices } from "@/components/ui/campus-services";
 import { EmergencyAlertBanner } from "@/components/emergency-alert-banner";
 import type { Report } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -120,6 +121,9 @@ export default function ClientHome({ reports }: ClientHomeProps) {
             </div>
           </div>
         </section>
+
+        {/* The rest of the campus, one tap from the screen people actually land on. */}
+        <CampusServices />
 
         {/* Mobile Swipe Tab Pills */}
         <div className="md:hidden mb-4">

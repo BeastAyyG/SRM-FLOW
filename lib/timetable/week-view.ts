@@ -435,16 +435,17 @@ export function campusClock(nowMs: number = Date.now()): { date: LocalDate; time
  * the day the student means.
  */
 export function formatDayShort(date: LocalDate): string {
+    if (!isLocalDate(date)) return date;
     const parts = date.split('-');
-    if (parts.length !== 3) return date;
     const month = Number(parts[1]) - 1;
     return `${Number(parts[2])} ${MONTH_ABBREVIATIONS[month] ?? parts[1]}`;
 }
 
 /** `"28 Sep – 4 Oct 2026"`, the label above the week grid. */
 export function formatWeekRange(weekStartSunday: LocalDate): string {
+    if (!isLocalDate(weekStartSunday)) return weekStartSunday;
     const end = addDays(weekStartSunday, DAYS_IN_WEEK - 1);
     const sameMonth = weekStartSunday.slice(0, 7) === end.slice(0, 7);
-    const left = sameMonth ? `${Number(weekStartSunday.slice(8))} ${MONTH_ABBREVIATIONS[Number(weekStartSunday.slice(5, 7)) - 1]}` : formatDayShort(weekStartSunday);
+    const left = sameMonth ? `${Number(weekStartSunday.slice(8))} ${MONTH_ABBREVIATIONS[Number(weekStartSunday.slice(5, 7)) - 1] ?? ''}`.trim() : formatDayShort(weekStartSunday);
     return `${left} – ${formatDayShort(end)} ${end.slice(0, 4)}`;
 }

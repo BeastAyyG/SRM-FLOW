@@ -101,6 +101,14 @@ describe('chrome material', () => {
         expect(rule).toMatch(/backdrop-filter: blur\(\d+px\)/);
     });
 
+    it('fades the floating chrome instead of ruling the page in two', () => {
+        // Apple's materials rule: where floating UI overlaps content, meet it with a soft edge,
+        // not a hard 1px divider. A mask is the CSS way to do that, and it takes the blur with it.
+        const rule = css.match(/\.chrome-translucent\s*\{[^}]*\}/)?.[0] ?? '';
+        expect(rule).toMatch(/mask-image: linear-gradient/);
+        expect(rule).toMatch(/border-bottom: none/);
+    });
+
     it('does not let the officer console invent its own palette', () => {
         const officer = readFileSync(join(process.cwd(), 'app', 'officer', 'layout.tsx'), 'utf8');
         expect(officer).not.toMatch(/bg-slate-|text-slate-|border-slate-|bg-red-700/);

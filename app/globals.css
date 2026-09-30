@@ -295,11 +295,32 @@ h6 {
  * says the property is available. So the alpha layering is measured and the blur is not.
  */
 .chrome-translucent {
+  /* The bar is always floating chrome, so its position lives with the material. */
+  position: sticky;
   background: color-mix(in srgb, var(--bg-deep) 88%, transparent);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border-bottom: 1px solid var(--glass-border);
+  /*
+   * A 1px hairline under a sticky bar divides the page in two; the material ending softly is
+   * what says "content passes underneath". The mask fades the last 18px of the bar, blur
+   * included, so the edge is a gradient rather than a rule.
+   */
+  border-bottom: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent 100%);
 }
+
+/* The scrim the fade exposes: without it, content scrolling under the bar shows through the
+   gap and the wordmark loses its ground against a busy card. */
+.chrome-translucent::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to bottom, var(--bg-deep) 55%, transparent 100%);
+  pointer-events: none;
+}
+
 
 .glass-card-interactive {
   background: var(--glass-bg);

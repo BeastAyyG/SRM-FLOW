@@ -157,7 +157,13 @@ function RowEditor({
     onChange: (patch: Partial<CourseDraft>) => void;
     onDrop: () => void;
 }) {
-    const [errors, setErrors] = useState<RowErrors>({});
+    // A row that arrives incomplete — the blank row of the manual path, or one the
+    // reader could not fill in — shows its reason straight away. Without this the
+    // only signal is a disabled Save button, which is a dead end rather than a
+    // correction: the student has to be told *which* field and *why*.
+    const [errors, setErrors] = useState<RowErrors>(() =>
+        Object.fromEntries(validateDraft(row).issues.map((issue) => [issue.field, issue.message])),
+    );
     const [days, setDays] = useState<Weekday[]>(row.weekdays);
 
     const check = useCallback((field: keyof CourseDraft | 'weekdays', candidate: Partial<CourseDraft>) => {

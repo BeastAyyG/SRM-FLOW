@@ -101,6 +101,11 @@ const PAIRINGS: readonly Pairing[] = [
     // so 4.5:1 applies — a browser probe measured the previous value at 3.08:1 on a card.
     { fg: '--text-subtle', bg: '--glass-bg', used: 'console micro-labels on a glass card' },
     { fg: '--text-subtle', bg: '--bg-surface', used: 'table header on a surface row' },
+    // The timetable's course cards raise this surface, and both muted steps failed on it: the
+    // previous values measured 4.07:1 and 3.51:1 at 11-12px. --bg-hover is deliberately absent —
+    // it is a transient row highlight whose text brightens to --text-primary.
+    { fg: '--text-muted', bg: '--bg-elevated', used: 'card meta text on a raised surface' },
+    { fg: '--text-subtle', bg: '--bg-elevated', used: '11px schedule chips on a raised surface' },
 
     // Chip text on its own tint. These are the role tokens the badge and status classes use;
     // the raw hue tokens (--info, --warning, --success, --error) fail on their own 15% tint at

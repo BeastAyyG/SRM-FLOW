@@ -46,7 +46,14 @@
   --text-primary: #FAFAFA;
   --text-secondary: #E4E4E7;
   /* Zinc-200 */
-  --text-muted: #A1A1AA;
+  --text-muted: #C0C0C7;
+  /*
+   * Both steps of the muted scale were chosen for near-black surfaces. The timetable's course
+   * cards sit on --bg-elevated (#3F3F46), which is light enough that #A1A1AA measured 4.07:1 and
+   * #95959D 3.51:1 there — 18 small labels on one page. These values clear 4.5:1 on every
+   * elevation the app paints text on, including elevated; the ladder is now compressed by design,
+   * because three visually distant grays cannot all be legible on a mid-gray surface.
+   */
   /*
    * Was #71717A, which measured 3.08:1 on a card and failed AA for every 10-12px label in the
    * officer console — table headers, status tabs, counts. #95959D measures 5.01:1 there and is
@@ -54,7 +61,7 @@
    * Hierarchy should come from size and weight, not from contrast a low-vision reader cannot use.
    */
   /* Zinc-400 */
-  --text-subtle: #95959D;
+  --text-subtle: #B4B4BC;
   /* Zinc-500 */
 
   /* Status Colors */
@@ -159,7 +166,7 @@
   --cta-light: #047857;
   --warning: #B45309;
   --text-muted: #52525B;
-  --text-subtle: #6B6B73;
+  --text-subtle: #5A5A62;
   /* Chip text on white: the dark values are 300-level hues that read as pastel on a light
      surface, so light mode needs the 800/900 end of the same hues. Measured against the tint
      blended over #FFFFFF: 6.56 / 6.31 / 6.69 / 5.64. */

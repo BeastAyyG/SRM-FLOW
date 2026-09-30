@@ -24,7 +24,7 @@ export function ReportCard({ report, onLocate }: ReportCardProps) {
     return (
         <article className="group relative">
             {/* Glass Card Background */}
-            <div className="absolute inset-x-0 bottom-0 top-4 bg-[var(--bg-surface)]/80 backdrop-blur-xl border border-[var(--glass-border)] rounded-2xl shadow-sm transition-all group-hover:shadow-[var(--brand)]/10 group-hover:border-[var(--brand)]/30"></div>
+            <div className="absolute inset-x-0 bottom-0 top-4 surface-translucent border border-[var(--glass-border)] rounded-2xl shadow-sm transition-[box-shadow,border-color] duration-[var(--transition-base)] group-hover:shadow-[var(--brand)]/10 group-hover:border-[var(--brand)]/30"></div>
 
             <div className="relative flex gap-4 p-4 pl-5">
                 {/* Severity Indicator Line */}
@@ -53,7 +53,7 @@ export function ReportCard({ report, onLocate }: ReportCardProps) {
                             </div>
                         )}
                         {report.status === "RESOLVED" && (
-                            <div className="absolute inset-0 bg-green-500/20 flex items-center justify-center backdrop-blur-[1px]">
+                            <div className="absolute inset-0 bg-[var(--success-bg)] flex items-center justify-center">
                                 <span className="text-[10px] font-bold bg-[var(--success)] text-[var(--bg-pure)] px-1.5 py-0.5 rounded-full shadow-lg">FIXED</span>
                             </div>
                         )}

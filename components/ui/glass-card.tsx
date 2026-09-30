@@ -16,7 +16,7 @@ export function GlassCard({
     return (
         <div
             className={cn(
-                "glass-card p-4 transition-all duration-300",
+                "glass-card p-4 transition-[color,background-color,border-color,transform,opacity,box-shadow] duration-300",
                 hover && "hover:shadow-lg hover:scale-[1.01] cursor-pointer",
                 gradient && "gradient-border",
                 className

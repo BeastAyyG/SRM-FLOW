@@ -310,6 +310,27 @@ h6 {
   mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent 100%);
 }
 
+/*
+ * Content-over-content translucency — an overlay sitting on a photograph rather than a bar
+ * floating over the page. It has a class rather than a `backdrop-blur-*` utility in the markup
+ * because the utility cannot be answered by the prefers-reduced-transparency and
+ * prefers-contrast blocks below: those select on class names, so a component that blurs inline
+ * stays translucent for a reader who asked not to have to read through blur.
+ */
+.surface-translucent {
+  background: color-mix(in srgb, var(--bg-surface) 82%, transparent);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+}
+
+/* A scrim that dims to focus a modal: dimming is functional here, so it keeps its opacity
+   and only loses the blur under a transparency request. */
+.scrim-translucent {
+  background: color-mix(in srgb, var(--bg-pure) 62%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
 /* The scrim the fade exposes: without it, content scrolling under the bar shows through the
    gap and the wordmark loses its ground against a busy card. */
 .chrome-translucent::before {
@@ -863,6 +884,7 @@ a.btn-ghost:active,
 @media (prefers-reduced-transparency: reduce) {
 
   .surface-adaptive,
+  .surface-translucent,
   .glass-card,
   .glass-card-static,
   .glass-card-interactive,
@@ -877,6 +899,8 @@ a.btn-ghost:active,
 @media (prefers-contrast: more) {
 
   .surface-adaptive,
+  .surface-translucent,
+  .scrim-translucent,
   .glass-card,
   .glass-card-static,
   .glass-card-interactive,

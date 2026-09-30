@@ -174,7 +174,7 @@ export function VoiceInput({ onTranscript, onCategoryDetect, onRecordingComplete
                     type="button"
                     onClick={toggleListening}
                     className={cn(
-                        "w-full py-4 rounded-xl flex items-center justify-center gap-3 transition-all relative overflow-hidden",
+                        "w-full py-4 rounded-xl flex items-center justify-center gap-3 transition-[color,background-color,border-color,transform,opacity,box-shadow] relative overflow-hidden",
                         isListening
                             ? "bg-red-500/10 text-red-500 border border-red-500/50"
                             : "bg-[var(--brand)] text-white shadow-lg shadow-[var(--brand)]/20 hover:opacity-90"

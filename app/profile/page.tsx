@@ -83,7 +83,7 @@ export default function ProfilePage() {
                                 </div>
                                 <div className="h-2.5 bg-[var(--bg-surface)] rounded-full overflow-hidden">
                                     <div
-                                        className="h-full rounded-full transition-all duration-700"
+                                        className="h-full rounded-full transition-[color,background-color,border-color,transform,opacity,box-shadow] duration-700"
                                         style={{ width: `${progressPercent}%`, background: 'var(--gradient-brand)' }}
                                     />
                                 </div>
@@ -123,7 +123,7 @@ export default function ProfilePage() {
                             <div
                                 key={badge.id}
                                 className={cn(
-                                    "p-3 rounded-lg border transition-all",
+                                    "p-3 rounded-lg border transition-[color,background-color,border-color,transform,opacity,box-shadow]",
                                     badge.earned ? "bg-[var(--info-bg)] border-[rgba(59,130,246,0.2)]" : "bg-[var(--bg-surface)] border-[var(--glass-border)] opacity-50"
                                 )}
                             >

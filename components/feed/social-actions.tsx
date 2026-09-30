@@ -55,7 +55,7 @@ export function UpvoteButton({ count: initialCount, reportId }: UpvoteButtonProp
                 disabled={isBusy}
                 aria-pressed={hasUpvoted}
                 className={cn(
-                    "flex items-center gap-1 px-3 py-1.5 rounded-full transition-all active:scale-95 group relative overflow-hidden disabled:opacity-60",
+                    "flex items-center gap-1 px-3 py-1.5 rounded-full transition-[color,background-color,border-color,transform,opacity,box-shadow] active:scale-95 group relative overflow-hidden disabled:opacity-60",
                     hasUpvoted
                         ? "bg-orange-500/10 text-orange-600 border border-orange-500/20"
                         : "bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'fs';
+import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 
 /**
@@ -13,6 +13,15 @@ import { join } from 'path';
 
 const css = readFileSync(join(process.cwd(), 'app', 'globals.css'), 'utf8');
 const layout = readFileSync(join(process.cwd(), 'app', 'layout.tsx'), 'utf8');
+
+function filesUnder(dir: string): string[] {
+    const abs = join(process.cwd(), dir);
+    return readdirSync(abs, { withFileTypes: true }).flatMap((entry) => {
+        const path = join(abs, entry.name);
+        if (entry.isDirectory()) return filesUnder(path.slice(process.cwd().length + 1));
+        return path.endsWith('.tsx') ? [path] : [];
+    });
+}
 
 describe('motion tokens', () => {
     it('eases out, so a change is fastest at the moment it starts', () => {
@@ -121,5 +130,27 @@ describe('chrome material', () => {
         expect(shorts.length).toBeGreaterThan(3);
         expect(new Set(shorts).size, 'two officer sections share a mobile label').toBe(shorts.length);
         expect(shorts).toContain('Disputes');
+    });
+})
+
+describe('animation hygiene', () => {
+    it('never animates layout properties with a blanket transition', () => {
+        // `transition-all` also transitions width, padding and border-width, so every hover on a
+        // chip re-lays-out the row it sits in. §11: transform and opacity are the cheap channels.
+        const offenders = filesUnder('app')
+            .concat(filesUnder('components'))
+            .filter((f) => readFileSync(f, 'utf8').includes('transition-all'));
+        expect(offenders.map((f) => f.slice(process.cwd().length + 1)).join(', '),
+            'transition-all reintroduced').toBe('');
+    });
+
+    it('routes every blur through a class the preference fallbacks can reach', () => {
+        // `backdrop-blur-*` written in markup cannot be answered by the
+        // prefers-reduced-transparency block, which selects on class names.
+        const offenders = filesUnder('app')
+            .concat(filesUnder('components'))
+            .filter((f) => /backdrop-blur/.test(readFileSync(f, 'utf8')));
+        expect(offenders.map((f) => f.slice(process.cwd().length + 1)).join(', '),
+            'inline backdrop-blur reintroduced').toBe('');
     });
 });

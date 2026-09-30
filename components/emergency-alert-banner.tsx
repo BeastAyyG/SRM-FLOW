@@ -40,7 +40,7 @@ export function EmergencyAlertBanner({ emergencies }: EmergencyAlertBannerProps)
     };
 
     return (
-        <div className="relative overflow-hidden rounded-xl border border-red-500/30 bg-red-950/40 backdrop-blur-xl shadow-lg shadow-red-900/10 transition-all duration-300 hover:shadow-red-900/20 hover:border-red-500/50 group">
+        <div className="relative overflow-hidden rounded-xl border border-red-500/30 surface-translucent shadow-lg shadow-red-900/10 transition-[box-shadow,border-color] hover:shadow-red-900/20 hover:border-red-500/50 group">
             <div className="absolute inset-0 bg-gradient-to-r from-red-500/10 via-transparent to-red-500/5 pointer-events-none" />
             <div className="absolute inset-0 rounded-xl ring-1 ring-red-500/20 animate-pulse pointer-events-none" />
 
@@ -77,7 +77,7 @@ export function EmergencyAlertBanner({ emergencies }: EmergencyAlertBannerProps)
                         <div className="flex items-center gap-3 shrink-0 sm:pl-4 sm:border-l sm:border-red-500/20">
                             <Link
                                 href={`/report/${activeAlert.id}`}
-                                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all border border-white/10"
+                                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-[color,background-color,border-color,transform,opacity,box-shadow] border border-white/10"
                             >
                                 Take Action
                                 <ArrowRight className="w-3.5 h-3.5" />
@@ -99,7 +99,7 @@ export function EmergencyAlertBanner({ emergencies }: EmergencyAlertBannerProps)
                             <button
                                 key={idx}
                                 onClick={() => setActiveIndex(idx)}
-                                className={`w-1.5 h-1.5 rounded-full transition-all ${activeIndex === idx ? 'bg-red-500 w-3' : 'bg-red-950/60'}`}
+                                className={`w-1.5 h-1.5 rounded-full transition-[color,background-color,border-color,transform,opacity,box-shadow] ${activeIndex === idx ? 'bg-red-500 w-3' : 'bg-red-950/60'}`}
                                 aria-label={`View alert ${idx + 1}`}
                             />
                         ))}

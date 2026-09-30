@@ -68,7 +68,7 @@ export default function OfficerDashboard() {
                         <Link
                             key={report.assignment_id}
                             href={`/officer/reports/${report.id}`}
-                            className="group relative bg-[var(--bg-deep)] border border-[var(--glass-border)] hover:border-red-900/50 rounded-lg p-4 transition-all hover:bg-[var(--bg-deep)]/80"
+                            className="group relative bg-[var(--bg-deep)] border border-[var(--glass-border)] hover:border-red-900/50 rounded-lg p-4 transition-[color,background-color,border-color,transform] hover:bg-[var(--bg-deep)]/80"
                         >
                             <div className="absolute top-4 right-4">
                                 <span className={`h-2 w-2 rounded-full absolute top-0 right-0 ${report.priority === 'URGENT' ? 'bg-red-500 animate-ping' :

@@ -162,7 +162,7 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 scrim-translucent">
             <div className="bg-[var(--bg-surface)] w-full max-w-md rounded-2xl overflow-hidden shadow-2xl">
                 <div className="p-4 border-b border-[var(--glass-border)] flex justify-between items-center">
                     <h2 className="font-semibold text-lg">Report Issue</h2>
@@ -454,7 +454,7 @@ export function NewReportModal({ isOpen, onClose }: NewReportModalProps) {
                                     setIsSubmitting(false);
                                     onClose();
                                 }}
-                                className="w-full py-3 bg-[var(--brand)] hover:opacity-90 disabled:opacity-50 text-white font-medium rounded-xl shadow-lg shadow-[var(--brand)]/20 active:scale-95 transition-all"
+                                className="w-full py-3 bg-[var(--brand)] hover:opacity-90 disabled:opacity-50 text-white font-medium rounded-xl shadow-lg shadow-[var(--brand)]/20 active:scale-95 transition-[color,background-color,border-color,transform,opacity,box-shadow]"
                             >
                                 {isSubmitting ? "Saving..." : "Submit Report (+50 XP)"}
                             </button>

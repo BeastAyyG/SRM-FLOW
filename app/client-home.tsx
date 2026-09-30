@@ -143,7 +143,7 @@ export default function ClientHome({ reports }: ClientHomeProps) {
             <button
               onClick={() => setViewMode("feed")}
               className={cn(
-                "flex-1 flex items-center justify-center gap-2 py-3 rounded-lg font-medium transition-all",
+                "flex-1 flex items-center justify-center gap-2 py-3 rounded-lg font-medium transition-[color,background-color,border-color,transform]",
                 viewMode === "feed"
                   ? "bg-[var(--brand)] text-white shadow-lg"
                   : "text-[var(--text-muted)]"
@@ -155,7 +155,7 @@ export default function ClientHome({ reports }: ClientHomeProps) {
             <button
               onClick={() => setViewMode("map")}
               className={cn(
-                "flex-1 flex items-center justify-center gap-2 py-3 rounded-lg font-medium transition-all",
+                "flex-1 flex items-center justify-center gap-2 py-3 rounded-lg font-medium transition-[color,background-color,border-color,transform]",
                 viewMode === "map"
                   ? "bg-[var(--brand)] text-white shadow-lg"
                   : "text-[var(--text-muted)]"
@@ -181,7 +181,7 @@ export default function ClientHome({ reports }: ClientHomeProps) {
             <button
               onClick={() => setViewMode("feed")}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all",
+                "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-[color,background-color,border-color,transform]",
                 viewMode === "feed"
                   ? "bg-[var(--brand)] text-white"
                   : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -195,7 +195,7 @@ export default function ClientHome({ reports }: ClientHomeProps) {
             <button
               onClick={() => setViewMode("map")}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all",
+                "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-[color,background-color,border-color,transform]",
                 viewMode === "map"
                   ? "bg-[var(--brand)] text-white"
                   : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -212,7 +212,7 @@ export default function ClientHome({ reports }: ClientHomeProps) {
             <button
               onClick={() => setSelectedCategory(null)}
               className={cn(
-                "px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition-all",
+                "px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition-[color,background-color,border-color,transform,opacity,box-shadow]",
                 !selectedCategory
                   ? "bg-[var(--brand)] text-white border-transparent"
                   : "bg-transparent border-[var(--glass-border)] text-[var(--text-muted)] hover:border-[var(--brand)]"
@@ -225,7 +225,7 @@ export default function ClientHome({ reports }: ClientHomeProps) {
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
                 className={cn(
-                  "px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition-all",
+                  "px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition-[color,background-color,border-color,transform,opacity,box-shadow]",
                   selectedCategory === cat
                     ? "bg-[var(--brand)] text-white border-transparent"
                     : "bg-transparent border-[var(--glass-border)] text-[var(--text-muted)] hover:border-[var(--brand)]"

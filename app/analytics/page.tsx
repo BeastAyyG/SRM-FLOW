@@ -117,7 +117,7 @@ export default function AnalyticsPage() {
                                     </div>
                                     <div className="h-2 bg-[var(--bg-surface)] rounded-full overflow-hidden">
                                         <div
-                                            className="h-full rounded-full transition-all duration-700"
+                                            className="h-full rounded-full transition-[opacity] duration-[var(--transition-slow)]"
                                             style={{
                                                 width: `${(cat.count / total) * 100}%`,
                                                 backgroundColor: cat.color
@@ -141,7 +141,7 @@ export default function AnalyticsPage() {
                                 <div key={day.day} className="flex-1 flex flex-col items-center gap-1.5">
                                     <span className="text-[10px] font-mono text-[var(--text-subtle)]">{day.count}</span>
                                     <div
-                                        className="w-full rounded-t transition-all duration-500"
+                                        className="w-full rounded-t transition-[opacity] duration-[var(--transition-slow)]"
                                         style={{
                                             height: `${(day.count / maxWeekly) * 100}%`,
                                             background: 'var(--gradient-brand)'

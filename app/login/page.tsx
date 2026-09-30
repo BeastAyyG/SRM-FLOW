@@ -131,7 +131,7 @@ export default function LoginPage() {
                     {["aadhaar", "consent", "otp", "success"].map((s, i) => (
                         <div key={s} className="flex items-center">
                             <div className={cn(
-                                "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all",
+                                "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-[color,background-color,border-color,transform,opacity,box-shadow]",
                                 step === s || ["aadhaar", "consent", "otp", "success"].indexOf(step) > i
                                     ? "bg-[var(--brand)] text-white"
                                     : "bg-[var(--bg-elevated)] text-[var(--text-muted)]"
@@ -188,7 +188,7 @@ export default function LoginPage() {
                             <button
                                 onClick={handleAadhaarSubmit}
                                 disabled={aadhaar.replace(/\D/g, "").length < 12}
-                                className="w-full py-4 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-xl font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-all disabled:opacity-50 shadow-lg shadow-orange-500/30"
+                                className="w-full py-4 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-xl font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-[color,background-color,border-color,transform,opacity,box-shadow] disabled:opacity-50 shadow-lg shadow-orange-500/30"
                             >
                                 Verify Aadhaar <ArrowRight className="w-5 h-5" />
                             </button>
@@ -248,7 +248,7 @@ export default function LoginPage() {
                             <button
                                 onClick={handleConsentAndSendOTP}
                                 disabled={loading}
-                                className="w-full py-4 bg-gradient-to-r from-[var(--brand)] to-[var(--brand-light)] text-white rounded-xl font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-all disabled:opacity-50 shadow-lg shadow-[var(--brand)]/30"
+                                className="w-full py-4 bg-gradient-to-r from-[var(--brand)] to-[var(--brand-light)] text-white rounded-xl font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-[color,background-color,border-color,transform,opacity,box-shadow] disabled:opacity-50 shadow-lg shadow-[var(--brand)]/30"
                             >
                                 {loading ? (
                                     <>
@@ -308,7 +308,7 @@ export default function LoginPage() {
                             <button
                                 onClick={handleVerifyOTP}
                                 disabled={loading || otp.length < 6}
-                                className="w-full py-4 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-all disabled:opacity-50 shadow-lg shadow-green-500/30"
+                                className="w-full py-4 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-[color,background-color,border-color,transform,opacity,box-shadow] disabled:opacity-50 shadow-lg shadow-green-500/30"
                             >
                                 {loading ? (
                                     <>

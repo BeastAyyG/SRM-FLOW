@@ -80,9 +80,14 @@ export function usePanelTrack(index: number, panelCount: number, onChange: (inde
             paint(target);
             return;
         }
-        const start = performance.now();
         const limits = bounds();
+        // One clock, taken from the first frame: the rAF timestamp and performance.now()
+        // share a clock in a browser, but they diverge in jsdom, which froze every settle
+        // at its release position with a negative elapsed. Using the frame timestamp for
+        // both the start and the frames is identical in a browser and correct everywhere.
+        let start: number | null = null;
         const frame = (now: number) => {
+            if (start === null) start = now;
             const elapsed = (now - start) / 1000;
             const solved = springPosition(from, velocity, target, elapsed);
             // The track has real ends: a hard throw would otherwise carry the panel past the last

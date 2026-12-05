@@ -4,9 +4,6 @@
 
 SRM FLOW is a next-generation civic grievance redressal platform. It empowers citizens to report infrastructure issues (potholes, garbage, fire, etc.) using instant image analysis and bilingual voice commands. It leverages **Google Gemini 1.5 Flash** for intelligent categorization and **Supabase** for real-time data sync.
 
-![Banner](/public/banner.png) 
-*(Please add a banner image here)*
-
 ---
 
 ## 🚀 Key Features
@@ -23,7 +20,7 @@ SRM FLOW is a next-generation civic grievance redressal platform. It empowers ci
 
 ## 🛠️ Tech Stack
 
-- **Framework:** [Next.js 14](https://nextjs.org/) (App Router)
+- **Framework:** [Next.js 16](https://nextjs.org/) (App Router)
 - **AI Model:** [Google Gemini 1.5 Flash](https://ai.google.dev/)
 - **Database:** [Supabase](https://supabase.com/) (PostgreSQL)
 - **Styling:** [Tailwind CSS](https://tailwindcss.com/) + Framer Motion
@@ -58,8 +55,8 @@ SRM FLOW is a next-generation civic grievance redressal platform. It empowers ci
 
 1.  **Clone the repository**
     ```bash
-    git clone https://github.com/BeastAyyG/Dhaalv2.git
-    cd Dhaalv2/web
+    git clone https://github.com/BeastAyyG/SRM-FLOW.git
+    cd SRM-FLOW
     ```
 
 2.  **Install dependencies**
